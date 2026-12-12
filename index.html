@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e7c66">
+<meta name="description" content="تسجيل حضور وانصراف باللوكيشن وحساب المرتب">
+<title>حضور</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="حضور">
+<style>
+:root{
+  --bg:#f2f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --primary:#0e7c66; --primary-dark:#0a5d4c; --primary-soft:#e6f4f0;
+  --amber:#f59e0b; --amber-soft:#fef3c7; --red:#dc2626; --red-soft:#fee2e2;
+  --blue:#2563eb; --blue-soft:#dbeafe;
+  --r:18px; --shadow:0 1px 2px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Sans Arabic",system-ui,-apple-system,"Noto Kufi Arabic","Cairo",Tahoma,sans-serif;
+  font-size:16px; line-height:1.5; height:100vh; height:100dvh; overflow:hidden; margin:0;
+  overscroll-behavior-y:contain;
+}
+.shell{display:flex; flex-direction:column; height:100vh; height:100dvh; overflow:hidden}
+.scroll{flex:1 1 auto; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior:contain}
+.app{max-width:520px;margin:0 auto;padding:0 14px}
+header.top{
+  flex:0 0 auto; z-index:20; background:rgba(242,245,249,.96); backdrop-filter:blur(10px);
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px; margin:0; border-bottom:1px solid rgba(226,232,240,.7);
+}
+.top-row{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;letter-spacing:-.2px}
+.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(140deg,#12957a,#0a5d4c);display:grid;place-items:center;box-shadow:0 4px 10px rgba(14,124,102,.28)}
+.logo svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pill{margin-inline-start:auto;font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:999px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.on{background:var(--primary-soft);color:var(--primary-dark)}
+.pill.off{background:#eef2f7;color:var(--muted)}
+.pill.warn{background:var(--amber-soft);color:#92400e}
+.pill.err{background:var(--red-soft);color:#b91c1c}
+main{display:block}
+.view{display:none;animation:fade .18s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:12px;border:1px solid rgba(226,232,240,.8)}
+.card.tight{padding:13px 14px}
+.card-h{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14.5px;font-weight:800;color:#334155}
+.card-h .ic{width:26px;height:26px;border-radius:9px;background:var(--primary-soft);display:grid;place-items:center;flex:0 0 auto}
+.card-h .ic svg{width:15px;height:15px;stroke:var(--primary-dark);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card-h .sp{margin-inline-start:auto;font-size:12px;font-weight:600;color:var(--muted)}
+.hero{text-align:center;padding:20px 16px 16px;background:linear-gradient(165deg,#0f8a70,#0a5d4c 78%);border:none;color:#fff;box-shadow:0 10px 26px rgba(10,93,76,.28)}
+.hero .hdate{font-size:13px;opacity:.85;font-weight:600}
+.hero .clock{font-size:46px;font-weight:800;letter-spacing:-1.5px;line-height:1.1;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.hero .clock small{font-size:17px;font-weight:700;opacity:.9;margin-inline-start:5px}
+.hero .hstate{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);padding:7px 14px;border-radius:999px;font-size:13.5px;font-weight:700;margin-top:8px}
+.hero .hstate .dot{width:8px;height:8px;border-radius:50%;background:#7ef0c8;box-shadow:0 0 0 4px rgba(126,240,200,.22)}
+.hero .hstate.idle .dot{background:#fcd34d;box-shadow:0 0 0 4px rgba(252,211,77,.22)}
+.hero .hsub{font-size:13px;opacity:.9;margin-top:9px}
+.hero .times{display:flex;gap:10px;margin-top:14px}
+.hero .tbox{flex:1;background:rgba(255,255,255,.12);border-radius:14px;padding:9px 10px}
+.hero .tbox .k{font-size:11.5px;opacity:.85;font-weight:600}
+.hero .tbox .v{font-size:18px;font-weight:800;margin-top:1px;font-variant-numeric:tabular-nums}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:none;border-radius:14px;padding:14px 16px;font-size:15.5px;font-weight:800;font-family:inherit;cursor:pointer;transition:transform .08s,filter .15s}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--primary);color:#fff;box-shadow:0 6px 16px rgba(14,124,102,.28)}
+.btn.danger{background:var(--red);color:#fff;box-shadow:0 6px 16px rgba(220,38,38,.22)}
+.btn.ghost{background:#eef2f7;color:#334155}
+.btn.line{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{padding:9px 12px;font-size:13.5px;border-radius:11px;width:auto}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.row2{display:flex;gap:10px}
+.row2>*{flex:1}
+.dist{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.dist .big{font-size:28px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.dist .unit{font-size:14px;font-weight:700;color:var(--muted)}
+.dist .tag{margin-inline-start:auto;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px}
+.tag.in{background:var(--primary-soft);color:var(--primary-dark)}
+.tag.out{background:#eef2f7;color:var(--muted)}
+.bar{height:9px;border-radius:99px;background:#eef2f7;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#12957a,#0e7c66);transition:width .4s}
+.bar i.warn{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+.bar i.over{background:linear-gradient(90deg,#f87171,#dc2626)}
+.legend{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);font-weight:600;margin-top:7px}
+.note{display:flex;gap:10px;background:#fffdf5;border:1px solid #fde68a;border-radius:14px;padding:12px 13px;font-size:13px;color:#78350f;line-height:1.55}
+.note .ic{flex:0 0 auto;width:22px;height:22px;border-radius:8px;background:#fde68a;display:grid;place-items:center}
+.note .ic svg{width:13px;height:13px;stroke:#92400e;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.note b{font-weight:800}
+.note.gray{background:#f8fafc;border-color:var(--line);color:#475569}
+.note.gray .ic{background:#e2e8f0}
+.note.gray .ic svg{stroke:#475569}
+.list{margin:0 -4px}
+.day{display:flex;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid #f1f5f9}
+.day:last-child{border-bottom:none}
+.day .d{flex:0 0 84px}
+.day .d .n{font-size:13.5px;font-weight:800;white-space:nowrap}
+.day .d .w{font-size:11.5px;color:var(--muted);font-weight:600}
+.day .t{flex:1;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.day .t .sep{color:#cbd5e1;margin:0 4px}
+.day .t .open{color:#b45309}
+.day .h{font-size:12.5px;font-weight:800;color:var(--primary-dark);background:var(--primary-soft);padding:4px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
+.day .h.open{background:var(--amber-soft);color:#92400e}
+.day .edit{background:none;border:none;padding:6px;color:#94a3b8;cursor:pointer}
+.day .edit svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.editor{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px;margin:4px 0 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label.f{display:block;font-size:12.5px;font-weight:700;color:#475569;margin-bottom:5px}
+input.f,select.f,textarea.f{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:11px;padding:11px 12px;font-size:15px;font-family:inherit;color:var(--ink);font-weight:600}
+input.f:focus,select.f:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(14,124,102,.12)}
+input[type=time],input[type=date]{font-variant-numeric:tabular-nums}
+.seg{display:flex;background:#eef2f7;border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;border:none;background:none;padding:9px 6px;border-radius:9px;font-size:13.5px;font-weight:800;color:#64748b;font-family:inherit;cursor:pointer}
+.seg button.on{background:#fff;color:var(--primary-dark);box-shadow:0 1px 3px rgba(15,23,42,.12)}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat .s{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.stat .s .k{font-size:11.5px;color:var(--muted);font-weight:700}
+.stat .s .v{font-size:20px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .s .v small{font-size:12px;font-weight:700;color:var(--muted);margin-inline-start:3px}
+.money .line{display:flex;justify-content:space-between;padding:9px 2px;font-size:14px;border-bottom:1px dashed #eef2f7}
+.money .line:last-of-type{border-bottom:none}
+.money .line .k{color:#475569;font-weight:600}
+.money .line .v{font-weight:800;font-variant-numeric:tabular-nums}
+.money .total{display:flex;justify-content:space-between;align-items:center;margin-top:10px;background:var(--primary-soft);border-radius:14px;padding:13px 14px}
+.money .total .k{font-weight:800;color:var(--primary-dark);font-size:14.5px}
+.money .total .v{font-weight:800;font-size:24px;color:var(--primary-dark);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.money .total .v small{font-size:13px;margin-inline-start:3px}
+.mnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mnav .m{font-size:16px;font-weight:800}
+.mnav button{width:38px;height:38px;border-radius:11px;border:1.5px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer}
+.mnav button svg{width:16px;height:16px;stroke:#475569;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mnav button:disabled{opacity:.35}
+.empty{text-align:center;padding:26px 10px;color:var(--muted);font-size:13.5px}
+.empty svg{width:38px;height:38px;stroke:#cbd5e1;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
+nav.tabs{flex:0 0 auto;z-index:30;background:rgba(255,255,255,.98);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs-in{max-width:520px;margin:0 auto;display:flex}
+.tabs button{flex:1;border:none;background:none;padding:7px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;color:#94a3b8;font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;border-radius:12px}
+.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--primary)}
+.tabs button.on svg{stroke-width:2.3}
+.sheet-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(3px);z-index:60;display:none;align-items:flex-end;justify-content:center;padding:0}
+.sheet-bg.show{display:flex}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:24px 24px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));animation:up .22s ease;max-height:92vh;overflow:auto}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet .grab{width:40px;height:4px;border-radius:99px;background:#e2e8f0;margin:0 auto 14px}
+.sheet h3{margin:0 0 6px;font-size:19px;font-weight:800}
+.sheet p{margin:0 0 14px;font-size:14px;color:#475569;line-height:1.6}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(92px + env(safe-area-inset-bottom));z-index:80;background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:700;box-shadow:0 10px 30px rgba(15,23,42,.3);opacity:0;pointer-events:none;transition:.25s;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:8px;background:#eef2f7;color:#475569}
+.chip.auto{background:var(--blue-soft);color:#1d4ed8}
+.chip.man{background:#f1f5f9;color:#475569}
+.sw{position:relative;width:46px;height:27px;border-radius:99px;background:#cbd5e1;border:none;cursor:pointer;transition:.2s;flex:0 0 auto}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw.on{background:var(--primary)}
+.sw.on::after{transform:translateX(-19px)}
+.setrow{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #f1f5f9}
+.setrow:last-child{border-bottom:none}
+.setrow .lbl{flex:1}
+.setrow .lbl .t{font-size:14px;font-weight:700}
+.setrow .lbl .s{font-size:12px;color:var(--muted);margin-top:1px}
+.days{display:flex;flex-wrap:wrap;gap:7px}
+.days button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;color:#64748b;font-family:inherit;cursor:pointer}
+.days button.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-dark)}
+h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;letter-spacing:.2px}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+  <div class="top-row">
+    <div class="brand">
+      <span class="logo"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+      حضور
+    </div>
+    <div id="topPill" class="pill off"><span class="dot"></span><span>مش متصل</span></div>
+  </div>
+</header>
+
+<div class="scroll">
+<div class="app">
+  <!-- ============ HOME ============ -->
+  <section id="view-home" class="view active">
+    <div class="card hero">
+      <div class="hdate" id="hDate">—</div>
+      <div class="clock" id="hClock">—<small></small></div>
+      <div class="hstate idle" id="hState"><span class="dot"></span><span>مش مسجل حضور</span></div>
+      <div class="hsub" id="hSub">حدد مكان الشغل الأول</div>
+      <div class="times">
+        <div class="tbox"><div class="k">الحضور</div><div class="v" id="hIn">—</div></div>
+        <div class="tbox"><div class="k">الانصراف</div><div class="v" id="hOut">—</div></div>
+        <div class="tbox"><div class="k">مدة النهاردة</div><div class="v" id="hDur">—</div></div>
+      </div>
+    </div>
+
+    <div class="card" id="setupCard">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>مكان الشغل<span class="sp">خطوة واحدة</span></div>
+      <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.6">اقف في مكان الشغل واضغط الزرار، والتطبيق هيحفظ المكان والنطاق اللي يسجل فيه الحضور لوحده.</p>
+      <button class="btn primary" id="btnSetWork"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>حدد مكان الشغل من موقعي</button>
+      <div class="row2" style="margin-top:10px">
+        <div><label class="f">نطاق الحضور (متر)</label><input class="f" id="setupRadius" type="number" inputmode="numeric" min="50" max="3000" step="10" value="150"></div>
+        <div><label class="f">اسم المكان</label><input class="f" id="setupLabel" type="text" placeholder="مثال: الورشة"></div>
+      </div>
+    </div>
+
+    <div class="card" id="locCard" hidden>
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span><span id="locName">مكان الشغل</span><span class="sp" id="locAcc">—</span></div>
+      <div class="dist"><span class="big" id="locDist">—</span><span class="unit">متر من الشغل</span><span class="tag out" id="locTag">—</span></div>
+      <div class="bar"><i id="locBar" style="width:0%"></i></div>
+      <div class="legend"><span>مكان الشغل</span><span id="locLimit">إشعار على بعد 1 كم</span></div>
+    </div>
+
+    <div class="row2" style="margin-bottom:12px">
+      <button class="btn primary" id="btnIn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>سجل حضور</button>
+      <button class="btn line" id="btnOut"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>سجل انصراف</button>
+    </div>
+
+    <div class="card tight" id="openCard" hidden>
+      <div class="card-h" style="margin-bottom:8px"><span class="ic" style="background:var(--amber-soft)"><svg viewBox="0 0 24 24" style="stroke:#92400e"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>يوم مفتوح</div>
+      <div style="font-size:13.5px;color:#475569;line-height:1.6" id="openTxt"></div>
+      <button class="btn ghost sm" id="btnCloseOpen" style="margin-top:10px">سجل انصراف اليوم ده</button>
+    </div>
+
+    <div class="card" id="installCard" hidden>
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span>ثبت التطبيق على الشاشة</div>
+      <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.6">خليه يفتح على طول من غير شريط المتصفح، ويشتغل حتى لو الشبكة قطعت.</p>
+      <button class="btn primary" id="btnInstall">تثبيت التطبيق</button>
+    </div>
+
+    <div class="note">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 9v5M12 17.5v.5"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+      <div><b>لازم يفضل مفتوح:</b> المتصفح بيوقف متابعة اللوكيشن أول ما الصفحة تتقفل، فسيب التطبيق مفتوح في الخلفية وهو بيشتغل. لو اتقفل، أول ما تفتحه تاني هيقرا موقعك ويسجل من نفسه.</div>
+    </div>
+  </section>
+
+  <!-- ============ LOG ============ -->
+  <section id="view-log" class="view">
+    <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>شيت الحضور والانصراف</div>
+      <div class="mnav">
+        <button id="logPrev" aria-label="الشهر السابق"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="m" id="logMonth">—</div>
+        <button id="logNext" aria-label="الشهر التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      </div>
+      <div class="stat">
+        <div class="s"><div class="k">أيام الحضور</div><div class="v" id="logDays">0</div></div>
+        <div class="s"><div class="k">إجمالي الساعات</div><div class="v" id="logHours">0<small>س</small></div></div>
+      </div>
+      <div class="list" id="logList"></div>
+      <div id="logEmpty" class="empty" hidden>
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+        مفيش أيام مسجلة في الشهر ده
+      </div>
+      <button class="btn line" id="btnAddDay" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف يوم بإيدك</button>
+    </div>
+  </section>
+
+  <!-- ============ PAY ============ -->
+  <section id="view-pay" class="view">
+    <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.4"/></svg></span>شيت حساب المرتب</div>
+      <div class="mnav">
+        <button id="payPrev" aria-label="الشهر السابق"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="m" id="payMonth">—</div>
+        <button id="payNext" aria-label="الشهر التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      </div>
+      <div class="stat">
+        <div class="s"><div class="k">أيام الحضور</div><div class="v" id="payDays">0</div></div>
+        <div class="s"><div class="k">إجمالي الساعات</div><div class="v" id="payHours">0<small>س</small></div></div>
+        <div class="s"><div class="k">أيام العمل المتوقعة</div><div class="v" id="payExpected">0</div></div>
+        <div class="s"><div class="k">متوسط اليوم</div><div class="v" id="payAvg">0<small>س</small></div></div>
+      </div>
+      <div class="money" id="payMoney"></div>
+    </div>
+    <div class="card tight" id="paySetupCard" hidden>
+      <div class="card-h" style="margin-bottom:8px"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.4"/></svg></span>ظبط المرتب</div>
+      <p style="margin:0 0 10px;font-size:13.5px;color:#475569;line-height:1.6">حدد طريقة الحساب والمبلغ في الإعدادات، والحساب هيظهر هنا على طول.</p>
+      <button class="btn ghost sm" onclick="go('settings')">افتح الإعدادات</button>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 17h3l7-7 3 3-7 7H4z"/><path d="M14 5l5 5"/></svg></span>رحلات الشهر<span class="sp" id="tripCount">0</span></div>
+      <div class="list" id="tripList"></div>
+      <div class="empty" id="tripEmpty" hidden>
+        <svg viewBox="0 0 24 24"><path d="M4 17h3l7-7 3 3-7 7H4z"/><path d="M14 5l5 5"/></svg>
+        مفيش رحلات مسجلة الشهر ده
+      </div>
+      <button class="btn line" id="btnAddTrip" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف رحلة</button>
+    </div>
+    <div class="note gray" id="payTravelNote" hidden><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11v5"/></svg></span><div>حدد سعر الرحلة في الإعدادات، وبدل السفر هيتحسب من الرحلات اللي بتضيفها هنا: الكاملة بسعرها، والذهاب أو العودة لوحدهم بنص السعر.</div></div>
+    <div class="note gray"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11v5"/></svg></span><div>البدلات بتتحسب على الأيام اللي التطبيق سجلها فعلاً، مش على أيام الشهر.</div></div>
+  </section>
+  <!-- ============ SETTINGS ============ -->
+  <section id="view-settings" class="view">
+    <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>مكان الشغل</div>
+      <div id="setWorkNone" style="font-size:13.5px;color:#475569;line-height:1.6">لسه محددتش مكان الشغل.</div>
+      <div id="setWorkInfo" hidden style="font-size:13.5px;color:#475569;line-height:1.6">
+        <div style="font-weight:800;color:#0f172a;font-size:15px" id="setWorkName">—</div>
+        <div style="font-variant-numeric:tabular-nums;margin-top:2px" id="setWorkCoords" dir="ltr">—</div>
+      </div>
+      <div class="row2" style="margin-top:12px">
+        <div><label class="f">نطاق الحضور (متر)</label><input class="f" id="setRadius" type="number" inputmode="numeric" min="50" max="3000" step="10"></div>
+        <div><label class="f">مسافة الإشعار (متر)</label><input class="f" id="setDepart" type="number" inputmode="numeric" min="200" max="10000" step="100"></div>
+      </div>
+      <button class="btn ghost sm" id="btnSetWork2" style="margin-top:10px">أعد تحديد المكان من موقعي</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>فترة الحساب<span class="sp" id="periodHint"></span></div>
+      <div class="row2">
+        <div><label class="f">بداية الفترة</label><input class="f" id="setStart" type="date"></div>
+        <div><label class="f">نهاية الفترة</label><input class="f" id="setEnd" type="date"></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">الفترة دي هي اللي شيت الحضور وشيت المرتب بيحسبوا عليها، مش الشهر الميلادي.</div>
+      <button class="btn ghost sm" id="btnPeriodMonth" style="margin-top:10px">رجّعها للشهر الحالي</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.4"/></svg></span>المرتب والبدلات</div>
+      <div><label class="f">المرتب الشهري الثابت</label><input class="f" id="setMonthly" type="number" inputmode="decimal" min="0" step="50" placeholder="0"></div>
+      <div class="row2" style="margin-top:12px">
+        <div><label class="f">بدل وجبة / يوم حضور</label><input class="f" id="setMeal" type="number" inputmode="decimal" min="0" step="5" placeholder="0"></div>
+        <div><label class="f">بدل طبيعة موقع / يوم</label><input class="f" id="setSite" type="number" inputmode="decimal" min="0" step="5" placeholder="0"></div>
+      </div>
+      <div style="margin-top:14px"><label class="f">بدل الرحلة الكاملة (ذهاب وعودة)</label><input class="f" id="setTripRate" type="number" inputmode="decimal" min="0" step="25" placeholder="0">
+        <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6">الذهاب لوحده أو العودة لوحدها بيتحسبوا نص المبلغ.</div>
+      </div>
+      <div style="margin-top:14px"><label class="f">أيام الأسبوع اللي بتشتغل فيها</label><div class="days" id="weekDays"></div></div>
+      <button class="btn primary sm" id="btnSavePay" style="margin-top:12px">حفظ إعدادات المرتب</button>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/><path d="M10.5 21a1.8 1.8 0 0 0 3 0"/></svg></span>الإشعارات</div>
+      <div class="setrow">
+        <div class="lbl"><div class="t">إشعار «هل غادرت العمل؟»</div><div class="s">يوصلك إشعار ولما تفتح التطبيق تلاقي السؤال مستنيك</div></div>
+        <button class="sw" id="swNotify" aria-label="الإشعارات"></button>
+      </div>
+      <div id="notifHint" style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.6"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span>البيانات</div>
+      <div class="setrow">
+        <div class="lbl"><div class="t">نسخة احتياطية</div><div class="s">نزّل ملف فيه كل الأيام والإعدادات</div></div>
+        <button class="btn ghost sm" id="btnBackup">تنزيل</button>
+      </div>
+      <div class="setrow">
+        <div class="lbl"><div class="t">مسح كل البيانات</div><div class="s">الأيام والإعدادات هتتمسح من الجهاز</div></div>
+        <button class="btn ghost sm" id="btnWipe" style="color:#b91c1c">مسح</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك بس، مش على أي سيرفر.</div>
+    </div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">حضور · الإصدار 1.0</div>
+  </section>
+</div>
+</div>
+
+<nav class="tabs">
+  <div class="tabs-in">
+    <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10.5V20h12v-9.5"/></svg>الرئيسية</button>
+    <button data-tab="log"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>الحضور</button>
+    <button data-tab="pay"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.4"/></svg>المرتب</button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 4.6 15a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 11 4.6a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7 2 2 0 1 1 0 4 1.6 1.6 0 0 0-1.1 2.7z"/></svg>الإعدادات</button>
+  </div>
+</nav>
+</div>
+
+<!-- departure sheet -->
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>هل غادرت العمل؟</h3>
+    <p id="sheetTxt">إنت بعيد عن مكان الشغل. لو خرجت، أكد الانصراف وسجل ميعاده.</p>
+    <div class="grid2" style="margin-bottom:14px">
+      <div><label class="f">ميعاد الانصراف</label><input class="f" id="sheetOut" type="time"></div>
+      <div><label class="f">المسافة</label><input class="f" id="sheetDist" type="text" readonly></div>
+    </div>
+    <button class="btn primary" id="sheetYes"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>أيوه، سجل الانصراف</button>
+    <button class="btn ghost" id="sheetNo" style="margin-top:9px">لسه في الشغل</button>
+    <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:10px">لو مردتش، هتفضل محسوب في الشغل</div>
+  </div>
+</div>
+
+<!-- generic editor sheet -->
+<div class="sheet-bg" id="editBg">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="editTitle">تعديل يوم</h3>
+    <p id="editSub">عدّل الميعاد اللي تحبه.</p>
+    <div style="margin-bottom:12px"><label class="f">التاريخ</label><input class="f" id="editDate" type="date"></div>
+    <div class="grid2" style="margin-bottom:12px">
+      <div><label class="f">الحضور</label><input class="f" id="editIn" type="time"></div>
+      <div><label class="f">الانصراف</label><input class="f" id="editOut" type="time"></div>
+    </div>
+    <button class="btn primary" id="editSave">حفظ</button>
+    <button class="btn ghost" id="editDel" style="margin-top:9px;color:#b91c1c">امسح اليوم</button>
+    <button class="btn ghost" id="editCancel" style="margin-top:9px">إلغاء</button>
+  </div>
+</div>
+
+<!-- confirm sheet -->
+<div class="sheet-bg" id="confBg">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="confTitle">متأكد؟</h3>
+    <p id="confTxt"></p>
+    <button class="btn danger" id="confYes">أيوه</button>
+    <button class="btn ghost" id="confNo" style="margin-top:9px">إلغاء</button>
+  </div>
+</div>
+
+<!-- add trip sheet -->
+<div class="sheet-bg" id="tripBg">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>أضف رحلة</h3>
+    <p>الرحلة الكاملة (ذهاب وعودة) بسعرها، والذهاب أو العودة لوحدهم بنص السعر.</p>
+    <div style="margin-bottom:12px"><label class="f">تاريخ الرحلة</label><input class="f" id="tripDate" type="date"></div>
+    <label class="f">نوع الرحلة</label>
+    <div class="seg" id="tripSeg" style="margin-bottom:14px">
+      <button data-tt="full">رحلة كاملة</button>
+      <button data-tt="out">ذهاب فقط</button>
+      <button data-tt="ret">عودة فقط</button>
+    </div>
+    <button class="btn primary" id="tripAdd">أضف الرحلة</button>
+    <button class="btn ghost" id="tripCancel" style="margin-top:9px">إلغاء</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* ================= state ================= */
+var KEY = 'hdr.attendance.v1';
+var DEF = {
+  settings: { work: null, radius: 150, departDist: 1000, notify: true, period: null,
+    pay: { monthly: 0, mealPerDay: 0, sitePerDay: 0, tripRate: 0, weekdays: [0,1,2,3,4] } },
+  days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home'
+};
+var S = load();
+function load(){
+  try {
+    var raw = localStorage.getItem(KEY);
+    if(!raw) return JSON.parse(JSON.stringify(DEF));
+    var s = JSON.parse(raw);
+    var out = JSON.parse(JSON.stringify(DEF));
+    if(s && typeof s === 'object'){
+      out.settings = Object.assign(out.settings, s.settings || {});
+      out.settings.pay = Object.assign(DEF.settings.pay, (s.settings && s.settings.pay) || {});
+      out.settings.period = (s.settings && s.settings.period) || null;
+      out.days = s.days || {};
+      out.trips = s.trips || [];
+      out.pending = s.pending || null;
+      out.snoozeUntil = s.snoozeUntil || 0;
+      out.fix = s.fix || null;
+    }
+    return out;
+  } catch(e){ return JSON.parse(JSON.stringify(DEF)); }
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+
+/* ================= utils ================= */
+var AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function pad(n){ return n < 10 ? '0' + n : '' + n; }
+function dkey(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function today(){ return dkey(new Date()); }
+function isoOf(dateKeyStr, hhmm){
+  var p = (hhmm || '').split(':'); if(p.length < 2) return null;
+  var d = new Date(dateKeyStr + 'T00:00:00');
+  d.setHours(parseInt(p[0],10) || 0, parseInt(p[1],10) || 0, 0, 0);
+  return d.toISOString();
+}
+function hhmmOf(iso){ if(!iso) return ''; var d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function fmtTime(iso){
+  if(!iso) return '—';
+  var d = new Date(iso), h = d.getHours(), m = d.getMinutes();
+  var ap = h < 12 ? 'ص' : 'م'; var h12 = h % 12; if(h12 === 0) h12 = 12;
+  return h12 + ':' + pad(m) + ' ' + ap;
+}
+function hoursOf(day){
+  if(!day || !day.in) return 0;
+  var a = new Date(day.in).getTime(), b = day.out ? new Date(day.out).getTime() : Date.now();
+  if(b < a) b = a;
+  return (b - a) / 3600000;
+}
+function fmtDur(h){
+  if(!h || h <= 0) return '—';
+  var hh = Math.floor(h), mm = Math.round((h - hh) * 60);
+  if(mm === 60){ hh++; mm = 0; }
+  return hh + ' س ' + (mm ? mm + ' د' : '');
+}
+function fmtNum(n, dec){
+  if(!isFinite(n)) n = 0;
+  var d = (dec === undefined) ? 0 : dec;
+  return Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function cur(){ return 'ج.م'; }
+function distM(lat1, lon1, lat2, lon2){
+  var R = 6371000, toR = Math.PI/180;
+  var dLat = (lat2-lat1)*toR, dLon = (lon2-lon1)*toR;
+  var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*toR)*Math.cos(lat2*toR)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return 2*R*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+function $(id){ return document.getElementById(id); }
+function el(sel, root){ return (root||document).querySelector(sel); }
+function toast(msg){
+  var t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+
+/* ================= notifications ================= */
+async function notify(title, body){
+  if(!S.settings.notify) return;
+  try {
+    if(!('Notification' in window) || Notification.permission !== 'granted') return;
+    var reg = null;
+    try { if(navigator.serviceWorker) reg = await navigator.serviceWorker.getRegistration(); } catch(e){}
+    if(reg && reg.showNotification){
+      await reg.showNotification(title, { body: body, vibrate: [180,90,180], tag: 'att-prompt', renotify: true, requireInteraction: true, dir: 'rtl', lang: 'ar' });
+    } else {
+      new Notification(title, { body: body, dir: 'rtl' });
+    }
+  } catch(e){}
+  try { if(navigator.vibrate) navigator.vibrate([180,90,180]); } catch(e){}
+}
+
+/* ================= geolocation ================= */
+var watchId = null, geoState = 'idle';
+function startWatch(){
+  if(!navigator.geolocation){ geoState = 'unsupported'; renderAll(); return; }
+  if(watchId !== null){ try { navigator.geolocation.clearWatch(watchId); } catch(e){} }
+  geoState = 'waiting';
+  watchId = navigator.geolocation.watchPosition(onFix, onGeoErr, { enableHighAccuracy: true, maximumAge: 8000, timeout: 25000 });
+  navigator.geolocation.getCurrentPosition(onFix, onGeoErr, { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 });
+}
+function onGeoErr(err){
+  if(err && err.code === 1){ geoState = 'denied'; }
+  else { geoState = 'error'; }
+  renderAll();
+}
+function onFix(pos){
+  geoState = 'ok';
+  S.fix = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0), ts: Date.now() };
+  save();
+  evaluate();
+  renderAll();
+}
+function distanceNow(){
+  var w = S.settings.work, f = S.fix;
+  if(!w || !f) return null;
+  return distM(f.lat, f.lon, w.lat, w.lon);
+}
+function openDays(){
+  var out = [];
+  Object.keys(S.days).forEach(function(k){
+    var d = S.days[k];
+    if(d && d.in && !d.out) out.push(k);
+  });
+  return out.sort();
+}
+/* ================= attendance logic ================= */
+function evaluate(){
+  var w = S.settings.work, dist = distanceNow();
+  if(!w || dist === null) return;
+  var t = today(), d = S.days[t];
+
+  // back inside the work fence: cancel any pending departure question
+  if(dist <= S.settings.radius && S.pending){
+    S.pending = null; S.snoozeUntil = 0; save();
+  }
+
+  // auto check-in on arrival
+  if(dist <= S.settings.radius && (!d || !d.in) && openDays().length === 0){
+    S.days[t] = { in: new Date().toISOString(), out: null, inAuto: true, outAuto: false };
+    S.pending = null; save();
+    toast('تم تسجيل الحضور تلقائي — ' + fmtTime(S.days[t].in));
+    notify('تم تسجيل الحضور', 'وصلت ' + (w.label || 'مكان الشغل') + ' الساعة ' + fmtTime(S.days[t].in));
+    renderAll();
+    return;
+  }
+
+  // left by more than the departure distance: ask, do not check out on his behalf
+  if(d && d.in && !d.out && dist > S.settings.departDist){
+    var now = Date.now();
+    if(!S.pending && now > (S.snoozeUntil || 0)){
+      S.pending = { at: new Date().toISOString(), dist: Math.round(dist) };
+      save();
+      notify('هل غادرت العمل؟', 'إنت على بعد ' + fmtNum(Math.round(dist)) + ' متر من مكان الشغل. أكد الانصراف أو سجّل ميعاده.');
+      renderSheet(); renderAll();
+    }
+  }
+}
+function checkIn(manual){
+  var t = today();
+  if(S.days[t] && S.days[t].in){ toast('إنت مسجل حضور النهاردة أصلاً'); return; }
+  S.days[t] = { in: new Date().toISOString(), out: null, inAuto: !manual, outAuto: false };
+  S.pending = null; S.snoozeUntil = 0; save(); renderAll();
+  toast('تم تسجيل الحضور — ' + fmtTime(S.days[t].in));
+}
+function checkOut(manual, timeStr){
+  var t = today(), d = S.days[t];
+  if(!d || !d.in){ toast('مفيش حضور مسجل النهاردة'); return; }
+  var iso = timeStr ? isoOf(t, timeStr) : new Date().toISOString();
+  if(new Date(iso).getTime() < new Date(d.in).getTime()){
+    toast('ميعاد الانصراف قبل الحضور، راجع الميعاد'); return false;
+  }
+  d.out = iso; d.outAuto = !manual;
+  S.pending = null; S.snoozeUntil = 0; save(); renderAll();
+  toast('تم تسجيل الانصراف — ' + fmtTime(iso));
+  return true;
+}
+function renderSheet(){
+  var bg = $('sheetBg');
+  if(S.pending && !(S.days[today()] && S.days[today()].out)){
+    $('sheetOut').value = hhmmOf(S.pending.at);
+    $('sheetDist').value = fmtNum(Math.round(S.pending.dist || distanceNow() || 0)) + ' متر';
+    bg.classList.add('show');
+  } else {
+    bg.classList.remove('show');
+  }
+}
+function snoozeDeparture(){
+  S.pending = null; S.snoozeUntil = Date.now() + 30*60000; save();
+  $('sheetBg').classList.remove('show');
+  toast('تمام، لسه محسوب في الشغل');
+  renderAll();
+}
+
+/* ================= salary ================= */
+function addDays(k, n){ var d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + n); return dkey(d); }
+function daysBetween(a, b){
+  var out = [], k = a, guard = 0;
+  while(k <= b && guard < 400){ out.push(k); k = addDays(k, 1); guard++; }
+  return out;
+}
+function fmtDayMonth(k){ var d = new Date(k + 'T12:00:00'); return d.getDate() + ' ' + AR_MONTHS[d.getMonth()]; }
+function fmtDayMonthYear(k){ var d = new Date(k + 'T12:00:00'); return d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+function monthPeriod(){
+  var n = new Date();
+  return { start: dkey(new Date(n.getFullYear(), n.getMonth(), 1)), end: dkey(new Date(n.getFullYear(), n.getMonth() + 1, 0)) };
+}
+function basePeriod(){
+  var p = S.settings.period;
+  if(p && p.start && p.end && p.end >= p.start) return { start: p.start, end: p.end };
+  return monthPeriod();
+}
+function periodFor(off){
+  var b = basePeriod();
+  if(!off) return b;
+  var len = daysBetween(b.start, b.end).length;
+  return { start: addDays(b.start, off * len), end: addDays(b.end, off * len) };
+}
+function periodLabel(p){
+  var a = new Date(p.start + 'T12:00:00'), b = new Date(p.end + 'T12:00:00');
+  if(a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()){
+    return a.getDate() + ' – ' + b.getDate() + ' ' + AR_MONTHS[b.getMonth()] + ' ' + b.getFullYear();
+  }
+  return fmtDayMonth(p.start) + ' – ' + fmtDayMonthYear(p.end);
+}
+function periodStats(p){
+  var keys = daysBetween(p.start, p.end), pay = S.settings.pay;
+  var days = 0, totalH = 0, expected = 0, rows = [];
+  var nowMs = Date.now();
+  keys.forEach(function(k){
+    var d = S.days[k];
+    var wd = new Date(k + 'T12:00:00').getDay();
+    var isWorkday = (pay.weekdays || []).indexOf(wd) >= 0;
+    var isFuture = new Date(k + 'T23:59:59').getTime() > nowMs;
+    if(isWorkday && !isFuture) expected++;
+    if(d && d.in){
+      var h = hoursOf(d);
+      days++; totalH += h;
+      rows.push({ key: k, day: d, hours: h, open: !d.out });
+    }
+  });
+  var meal = days * (pay.mealPerDay || 0);
+  var site = days * (pay.sitePerDay || 0);
+  var trips = (S.trips || []).filter(function(t){ return t && t.date >= p.start && t.date <= p.end; })
+    .sort(function(a, b){ return a.date < b.date ? -1 : 1; });
+  var full = 0, half = 0;
+  trips.forEach(function(t){ if(t.type === 'full') full++; else half++; });
+  var units = full + half * 0.5;
+  var travel = units * (pay.tripRate || 0);
+  var base = pay.monthly || 0;
+  var net = base + meal + site + travel;
+  return { days: days, totalH: totalH, avgH: days ? totalH / days : 0, expected: expected,
+    base: base, meal: meal, site: site, travel: travel, net: net, rows: rows,
+    trips: trips, full: full, half: half, units: units, period: p,
+    travelUnset: !(pay.tripRate > 0),
+    configured: (base > 0 || meal > 0 || site > 0 || pay.tripRate > 0) };
+}
+
+/* ================= render ================= */
+var view = 'home';
+var logOff = 0, payOff = 0;
+
+function go(v){
+  view = v;
+  ['home','log','pay','settings'].forEach(function(x){
+    var sec = $('view-' + x); if(sec) sec.classList.toggle('active', x === v);
+  });
+  document.querySelectorAll('.tabs button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === v); });
+  var sc = document.querySelector('.scroll'); if(sc) sc.scrollTop = 0;
+  renderAll();
+}
+function renderAll(){
+  renderTop(); renderHome(); renderLog(); renderPay(); renderSettings();
+  $('setupCard').hidden = !!S.settings.work;
+  $('locCard').hidden = !S.settings.work;
+}
+function renderTop(){
+  var p = $('topPill'), d = S.days[today()];
+  var cls = 'off', txt = 'مش متصل';
+  if(geoState === 'ok'){ cls = 'on'; txt = 'اللوكيشن شغال'; }
+  else if(geoState === 'waiting'){ cls = 'warn'; txt = 'بندور على موقعك'; }
+  else if(geoState === 'denied'){ cls = 'err'; txt = 'اللوكيشن مقفول'; }
+  else if(geoState === 'error'){ cls = 'warn'; txt = 'مش لاقي إشارة'; }
+  else if(geoState === 'unsupported'){ cls = 'err'; txt = 'مش مدعوم'; }
+  if(S.settings.work && d && d.in && !d.out){ cls = 'on'; txt = 'في الشغل'; }
+  p.className = 'pill ' + cls;
+  p.lastElementChild.textContent = txt;
+}
+function renderHome(){
+  var now = new Date();
+  $('hDate').textContent = AR_DAYS[now.getDay()] + ' ' + now.getDate() + ' ' + AR_MONTHS[now.getMonth()] + ' ' + now.getFullYear();
+  var h = now.getHours(), m = now.getMinutes(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12; if(h12 === 0) h12 = 12;
+  $('hClock').innerHTML = h12 + ':' + pad(m) + '<small>' + ap + '</small>';
+
+  var d = S.days[today()];
+  var st = $('hState'), sub = $('hSub');
+  if(d && d.in && !d.out){
+    st.className = 'hstate';
+    st.lastElementChild.textContent = 'في الشغل';
+    sub.textContent = 'مسجل من ' + fmtTime(d.in) + (S.pending ? ' · مستني تأكيد الانصراف' : '');
+  } else if(d && d.in && d.out){
+    st.className = 'hstate idle';
+    st.lastElementChild.textContent = 'خلصت النهاردة';
+    sub.textContent = 'الانصراف ' + fmtTime(d.out);
+  } else {
+    st.className = 'hstate idle';
+    st.lastElementChild.textContent = 'مش مسجل حضور';
+    sub.textContent = S.settings.work ? 'قرب من مكان الشغل وهيسجل لوحده' : 'حدد مكان الشغل الأول';
+  }
+  $('hIn').textContent = d && d.in ? fmtTime(d.in) : '—';
+  $('hOut').textContent = d && d.out ? fmtTime(d.out) : '—';
+  $('hDur').textContent = d && d.in ? fmtDur(hoursOf(d)) : '—';
+
+  $('btnIn').disabled = !!(d && d.in);
+  $('btnIn').style.opacity = (d && d.in) ? .45 : 1;
+  $('btnOut').disabled = !(d && d.in && !d.out);
+  $('btnOut').style.opacity = (d && d.in && !d.out) ? 1 : .45;
+
+  // location card
+  var w = S.settings.work;
+  if(w){
+    $('locName').textContent = w.label || 'مكان الشغل';
+    var dist = distanceNow();
+    if(dist === null){
+      $('locDist').textContent = '—';
+      $('locTag').textContent = 'بنحدد موقعك';
+      $('locTag').className = 'tag out';
+      $('locBar').style.width = '0%';
+      $('locAcc').textContent = geoState === 'denied' ? 'اسمح باللوكيشن' : '—';
+    } else {
+      $('locDist').textContent = dist < 1000 ? fmtNum(Math.round(dist)) : fmtNum(dist/1000, 1);
+      $('locDist').nextElementSibling.textContent = dist < 1000 ? 'متر من الشغل' : 'كم من الشغل';
+      var inside = dist <= S.settings.radius;
+      $('locTag').textContent = inside ? 'جوه النطاق' : (dist > S.settings.departDist ? 'بره النطاق' : 'قريب');
+      $('locTag').className = 'tag ' + (inside ? 'in' : 'out');
+      var pct = Math.min(100, (dist / S.settings.departDist) * 100);
+      var bar = $('locBar'); bar.style.width = Math.max(3, pct) + '%';
+      bar.className = inside ? '' : (dist > S.settings.departDist ? 'over' : 'warn');
+      $('locAcc').textContent = S.fix ? 'دقة ' + fmtNum(S.fix.acc) + ' م' : '—';
+    }
+    $('locLimit').textContent = 'إشعار على بعد ' + fmtNum(S.settings.departDist) + ' م';
+  }
+
+  // open day from an earlier date
+  var open = openDays().filter(function(k){ return k !== today(); });
+  $('openCard').hidden = open.length === 0;
+  if(open.length){
+    var k = open[open.length - 1], od = S.days[k];
+    $('openTxt').innerHTML = 'يوم <b>' + k + '</b> لسه مسجل حضور من ' + fmtTime(od.in) + ' من غير انصراف.';
+    $('btnCloseOpen').onclick = function(){ openEditor(k); };
+  }
+}
+function renderLog(){
+  var p = periodFor(logOff);
+  $('logMonth').textContent = periodLabel(p);
+  var st = periodStats(p);
+  var keys = daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && S.days[k].in; }).sort().reverse();
+  $('logDays').textContent = fmtNum(st.days);
+  $('logHours').innerHTML = fmtNum(st.totalH, 1) + '<small>س</small>';
+  var box = $('logList'); box.innerHTML = '';
+  $('logEmpty').hidden = keys.length > 0;
+  keys.forEach(function(k){
+    var d = S.days[k], dd = new Date(k + 'T12:00:00');
+    var row = document.createElement('div'); row.className = 'day';
+    var openTag = !d.out ? '<span class="open">لسه</span>' : fmtTime(d.out);
+    row.innerHTML =
+      '<div class="d"><div class="n">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div><div class="w">' + AR_DAYS[dd.getDay()] + '</div></div>' +
+      '<div class="t">' + fmtTime(d.in) + '<span class="sep">←</span>' + openTag + '</div>' +
+      '<div class="h' + (d.out ? '' : ' open') + '">' + fmtDur(hoursOf(d)) + '</div>' +
+      '<button class="edit" aria-label="تعديل"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>';
+    row.querySelector('.edit').onclick = function(){ openEditor(k); };
+    box.appendChild(row);
+  });
+  $('logNext').disabled = (periodFor(logOff + 1).start > today());
+}
+function renderPay(){
+  var p = periodFor(payOff), pay = S.settings.pay;
+  $('payMonth').textContent = periodLabel(p);
+  var st = periodStats(p);
+  $('payDays').textContent = fmtNum(st.days);
+  $('payHours').innerHTML = fmtNum(st.totalH, 1) + '<small>س</small>';
+  $('payAvg').innerHTML = fmtNum(st.avgH, 1) + '<small>س</small>';
+  $('payExpected').textContent = fmtNum(st.expected);
+  $('paySetupCard').hidden = st.configured;
+  var box = $('payMoney'), rows = [];
+  rows.push(['المرتب الشهري الثابت', fmtNum(st.base, 0) + ' ' + cur()]);
+  rows.push(['بدل وجبة · ' + st.days + ' يوم × ' + fmtNum(pay.mealPerDay, 0), fmtNum(st.meal, 0) + ' ' + cur()]);
+  rows.push(['بدل طبيعة موقع · ' + st.days + ' يوم × ' + fmtNum(pay.sitePerDay, 0), fmtNum(st.site, 0) + ' ' + cur()]);
+  if(pay.tripRate > 0){
+    var tripsTxt = st.units ? (' · ' + fmtNum(st.units, st.units % 1 ? 1 : 0) + ' رحلة') : '';
+    rows.push(['بدل سفر' + tripsTxt + ' × ' + fmtNum(pay.tripRate, 0), fmtNum(st.travel, 0) + ' ' + cur()]);
+  } else rows.push(['بدل سفر', 'لسه محددش']);
+  if(st.rows.some(function(r){ return r.open; })) rows.push(['فيه يوم لسه مفتوح', 'محسوب لحد دلوقتي']);
+  var html = rows.map(function(r){ return '<div class="line"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>'; }).join('');
+  html += '<div class="total"><span class="k">الصافي</span><span class="v">' + fmtNum(st.net, 0) + '<small>' + cur() + '</small></span></div>';
+  box.innerHTML = html;
+  $('payTravelNote').hidden = !st.travelUnset;
+  renderTrips(st);
+  $('payNext').disabled = (periodFor(payOff + 1).start > today());
+}
+function tripLabel(t){ return t === 'full' ? 'رحلة كاملة' : (t === 'out' ? 'ذهاب فقط' : 'عودة فقط'); }
+function renderTrips(st){
+  var box = $('tripList');
+  box.innerHTML = '';
+  $('tripEmpty').hidden = st.trips.length > 0;
+  $('tripCount').textContent = st.trips.length ? (st.trips.length + ' رحلة') : '';
+  st.trips.forEach(function(t){
+    var d = new Date(t.date + 'T12:00:00');
+    var amt = (t.type === 'full' ? 1 : 0.5) * (S.settings.pay.tripRate || 0);
+    var row = document.createElement('div'); row.className = 'day';
+    row.innerHTML = '<div class="d"><div class="n">' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + '</div><div class="w">' + AR_DAYS[d.getDay()] + '</div></div>' +
+      '<div class="t">' + tripLabel(t.type) + '</div>' +
+      '<div class="h">' + fmtNum(amt, 0) + ' ' + cur() + '</div>' +
+      '<button class="edit" aria-label="امسح"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    row.querySelector('.edit').onclick = function(){
+      S.trips = S.trips.filter(function(x){ return x.id !== t.id; }); save(); renderPay(); toast('تم مسح الرحلة');
+    };
+    box.appendChild(row);
+  });
+}
+function renderSettings(){
+  var s = S.settings, p = s.pay;
+  $('setWorkNone').hidden = !!s.work;
+  $('setWorkInfo').hidden = !s.work;
+  if(s.work){
+    $('setWorkName').textContent = s.work.label || 'مكان الشغل';
+    $('setWorkCoords').textContent = s.work.lat.toFixed(5) + ' , ' + s.work.lon.toFixed(5);
+  }
+  if(document.activeElement !== $('setRadius')) $('setRadius').value = s.radius;
+  if(document.activeElement !== $('setDepart')) $('setDepart').value = s.departDist;
+  if(document.activeElement !== $('setMonthly')) $('setMonthly').value = p.monthly || '';
+  if(document.activeElement !== $('setMeal')) $('setMeal').value = p.mealPerDay || '';
+  if(document.activeElement !== $('setSite')) $('setSite').value = p.sitePerDay || '';
+  if(document.activeElement !== $('setTripRate')) $('setTripRate').value = p.tripRate || '';
+  var bp = basePeriod();
+  if(document.activeElement !== $('setStart')) $('setStart').value = bp.start;
+  if(document.activeElement !== $('setEnd')) $('setEnd').value = bp.end;
+  $('periodHint').textContent = daysBetween(bp.start, bp.end).length + ' يوم';
+  var wd = $('weekDays');
+  if(!wd.dataset.built){
+    wd.dataset.built = '1';
+    [0,1,2,3,4,5,6].forEach(function(i){
+      var b = document.createElement('button'); b.textContent = AR_DAYS[i]; b.setAttribute('data-d', i);
+      b.onclick = function(){
+        var arr = S.settings.pay.weekdays || [], idx = arr.indexOf(i);
+        if(idx >= 0){ if(arr.length > 1) arr.splice(idx, 1); } else { arr.push(i); }
+        S.settings.pay.weekdays = arr; save(); renderSettings(); renderPay();
+      };
+      wd.appendChild(b);
+    });
+  }
+  wd.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', (p.weekdays || []).indexOf(parseInt(b.getAttribute('data-d'),10)) >= 0); });
+  $('swNotify').classList.toggle('on', !!s.notify);
+  var hint = '';
+  if(!('Notification' in window)) hint = 'المتصفح ده مش بيدعم الإشعارات.';
+  else if(Notification.permission === 'granted') hint = 'الإشعارات مسموحة.';
+  else if(Notification.permission === 'denied') hint = 'الإشعارات مقفولة من إعدادات المتصفح.';
+  else hint = 'هيطلب منك السماح بالإشعارات أول مرة.';
+  $('notifHint').textContent = hint;
+}
+
+/* ================= editor ================= */
+var editKey = null;
+function openEditor(key){
+  editKey = key;
+  var d = S.days[key] || {};
+  var ttl = 'أضف يوم';
+  if(key){ var kd = new Date(key + 'T12:00:00'); ttl = 'تعديل يوم ' + kd.getDate() + ' ' + AR_MONTHS[kd.getMonth()]; }
+  $('editTitle').textContent = ttl;
+  $('editDate').value = key || today();
+  $('editIn').value = d.in ? hhmmOf(d.in) : '';
+  $('editOut').value = d.out ? hhmmOf(d.out) : '';
+  $('editDel').hidden = !key;
+  $('editBg').classList.add('show');
+}
+function closeEditor(){ $('editBg').classList.remove('show'); editKey = null; }
+function saveEditor(){
+  var k = $('editDate').value, tin = $('editIn').value, tout = $('editOut').value;
+  if(!k){ toast('اختار التاريخ'); return; }
+  if(!tin && !tout){ toast('اكتب ميعاد الحضور على الأقل'); return; }
+  var rec = S.days[k] || { inAuto: false, outAuto: false };
+  if(tin) rec.in = isoOf(k, tin);
+  if(tout) rec.out = isoOf(k, tout);
+  if(rec.in && rec.out && new Date(rec.out) < new Date(rec.in)){ toast('الانصراف قبل الحضور'); return; }
+  rec.manual = true;
+  S.days[k] = rec;
+  if(!rec.out && S.pending && k === today()){ S.pending = null; }
+  save(); closeEditor(); renderAll(); toast('تم الحفظ');
+}
+function confirmBox(title, txt, yesLabel, onYes){
+  $('confTitle').textContent = title; $('confTxt').textContent = txt;
+  $('confYes').textContent = yesLabel || 'أيوه';
+  $('confBg').classList.add('show');
+  $('confYes').onclick = function(){ $('confBg').classList.remove('show'); onYes(); };
+}
+
+/* ================= events ================= */
+document.querySelectorAll('.tabs button').forEach(function(b){ b.onclick = function(){ go(b.getAttribute('data-tab')); }; });
+
+function getPos(cb){
+  var done = false;
+  function ok(pos){ if(done) return; done = true; cb(null, { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0) }); }
+  function err(e){
+    if(done) return;
+    var code = e && e.code;
+    if(code !== 1 && S.fix && (Date.now() - S.fix.ts) < 180000){
+      done = true; cb(null, { lat: S.fix.lat, lon: S.fix.lon, acc: S.fix.acc });
+      return;
+    }
+    done = true; cb({ code: code || 2 });
+  }
+  if(!navigator.geolocation){ err({ code: 2 }); return; }
+  navigator.geolocation.getCurrentPosition(ok, err, { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 });
+}
+function setWorkFromHere(){
+  toast('بندور على موقعك…');
+  getPos(function(err, pos){
+    if(err || !pos){
+      toast(err && err.code === 1 ? 'لازم تسمح للتطبيق باللوكيشن' : 'مش لاقي موقعك دلوقتي، جرب في مكان مفتوح');
+      return;
+    }
+    var label = ($('setupLabel') && $('setupLabel').value.trim()) || (S.settings.work && S.settings.work.label) || 'مكان الشغل';
+    var r1 = parseInt($('setupRadius').value, 10), r2 = parseInt($('setRadius').value, 10);
+    var radius = Math.max(50, Math.min(3000, (S.settings.work ? r2 : r1) || S.settings.radius));
+    S.settings.work = { lat: pos.lat, lon: pos.lon, label: label, setAt: new Date().toISOString() };
+    S.settings.radius = radius;
+    S.fix = { lat: pos.lat, lon: pos.lon, acc: pos.acc, ts: Date.now() };
+    save(); renderAll();
+    toast('تم حفظ مكان الشغل');
+    evaluate();
+  });
+}
+$('btnSetWork').onclick = setWorkFromHere;
+$('btnSetWork2').onclick = setWorkFromHere;
+$('btnIn').onclick = function(){ checkIn(true); };
+$('btnOut').onclick = function(){ checkOut(true); };
+$('sheetYes').onclick = function(){ if(checkOut(true, $('sheetOut').value) !== false){ $('sheetBg').classList.remove('show'); } };
+$('sheetNo').onclick = snoozeDeparture;
+$('sheetBg').onclick = function(e){ if(e.target === $('sheetBg')) snoozeDeparture(); };
+$('btnAddDay').onclick = function(){ openEditor(null); };
+$('editSave').onclick = saveEditor;
+$('editCancel').onclick = closeEditor;
+$('editBg').onclick = function(e){ if(e.target === $('editBg')) closeEditor(); };
+$('editDel').onclick = function(){
+  var k = editKey;
+  confirmBox('تمسح اليوم ده؟', 'اليوم ده هيتشال من السجل خالص.', 'امسح', function(){ delete S.days[k]; save(); closeEditor(); renderAll(); toast('تم المسح'); });
+};
+$('confNo').onclick = function(){ $('confBg').classList.remove('show'); };
+$('confBg').onclick = function(e){ if(e.target === $('confBg')) $('confBg').classList.remove('show'); };
+$('logPrev').onclick = function(){ logOff--; renderLog(); };
+$('logNext').onclick = function(){ if(periodFor(logOff + 1).start <= today()){ logOff++; renderLog(); } };
+$('payPrev').onclick = function(){ payOff--; renderPay(); };
+$('payNext').onclick = function(){ if(periodFor(payOff + 1).start <= today()){ payOff++; renderPay(); } };
+$('setStart').onchange = function(){ setPeriod(this.value, $('setEnd').value); };
+$('setEnd').onchange = function(){ setPeriod($('setStart').value, this.value); };
+$('btnPeriodMonth').onclick = function(){ S.settings.period = null; logOff = 0; payOff = 0; save(); renderAll(); toast('رجعت للشهر الحالي'); };
+function setPeriod(a, b){
+  if(!a || !b){ toast('اكتب بداية ونهاية الفترة'); return; }
+  if(b < a){ toast('نهاية الفترة قبل بدايتها'); return; }
+  S.settings.period = { start: a, end: b }; logOff = 0; payOff = 0; save(); renderAll(); toast('تم حفظ الفترة');
+}
+var tripType = 'full';
+function renderTripSeg(){ document.querySelectorAll('#tripSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tt') === tripType); }); }
+$('btnAddTrip').onclick = function(){ $('tripDate').value = today(); tripType = 'full'; renderTripSeg(); $('tripBg').classList.add('show'); };
+document.querySelectorAll('#tripSeg button').forEach(function(b){
+  b.onclick = function(){ tripType = b.getAttribute('data-tt'); renderTripSeg(); };
+});
+$('tripAdd').onclick = function(){
+  var d = $('tripDate').value;
+  if(!d){ toast('اختار تاريخ الرحلة'); return; }
+  S.trips.push({ id: 't' + Date.now(), date: d, type: tripType });
+  save(); $('tripBg').classList.remove('show'); renderPay(); toast('تمت إضافة الرحلة');
+};
+$('tripCancel').onclick = function(){ $('tripBg').classList.remove('show'); };
+$('tripBg').onclick = function(e){ if(e.target === $('tripBg')) $('tripBg').classList.remove('show'); };
+$('btnSavePay').onclick = function(){
+  var p = S.settings.pay;
+  p.monthly = parseFloat($('setMonthly').value) || 0;
+  p.mealPerDay = parseFloat($('setMeal').value) || 0;
+  p.sitePerDay = parseFloat($('setSite').value) || 0;
+  p.tripRate = parseFloat($('setTripRate').value) || 0;
+  save(); renderSettings(); renderPay(); toast('تم حفظ إعدادات المرتب');
+};
+$('setRadius').onchange = function(){ S.settings.radius = Math.max(50, Math.min(3000, parseInt(this.value, 10) || 150)); save(); renderAll(); };
+$('setDepart').onchange = function(){ S.settings.departDist = Math.max(200, Math.min(10000, parseInt(this.value, 10) || 1000)); save(); renderAll(); };
+$('swNotify').onclick = async function(){
+  S.settings.notify = !S.settings.notify;
+  if(S.settings.notify && 'Notification' in window && Notification.permission === 'default'){
+    try { await Notification.requestPermission(); } catch(e){}
+  }
+  save(); renderSettings();
+  if(S.settings.notify) toast('الإشعارات شغالة');
+};
+$('btnBackup').onclick = function(){
+  try {
+    var blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'attendance-backup-' + today() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('تم تنزيل النسخة');
+  } catch(e){ toast('المتصفح مش سامح بالتنزيل'); }
+};
+$('btnWipe').onclick = function(){
+  confirmBox('تمسح كل البيانات؟', 'كل الأيام والإعدادات هتتمسح من الجهاز. مفيش رجوع.', 'امسح الكل', function(){
+    S = JSON.parse(JSON.stringify(DEF)); save(); renderAll(); toast('تم المسح');
+  });
+};
+var deferredInstall = null;
+window.addEventListener('beforeinstallprompt', function(e){
+  e.preventDefault(); deferredInstall = e; $('installCard').hidden = false;
+});
+$('btnInstall').onclick = async function(){
+  if(!deferredInstall){ toast('من قائمة المتصفح: إضافة إلى الشاشة الرئيسية'); return; }
+  deferredInstall.prompt();
+  try { await deferredInstall.userChoice; } catch(e){}
+  deferredInstall = null; $('installCard').hidden = true;
+};
+window.addEventListener('appinstalled', function(){ $('installCard').hidden = true; });
+
+/* ================= boot ================= */
+function tick(){
+  if(view === 'home'){
+    var now = new Date(), h = now.getHours(), m = now.getMinutes(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12; if(h12 === 0) h12 = 12;
+    $('hClock').innerHTML = h12 + ':' + pad(m) + '<small>' + ap + '</small>';
+    var d = S.days[today()];
+    if(d && d.in){ $('hDur').textContent = fmtDur(hoursOf(d)); }
+  }
+}
+setInterval(tick, 1000);
+setInterval(function(){ evaluate(); renderTop(); }, 60000);
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden){ startWatch(); evaluate(); renderAll(); }
+});
+(function boot(){
+  renderAll();
+  if(S.pending){ renderSheet(); }
+  startWatch();
+  if(S.settings.notify && 'Notification' in window && Notification.permission === 'default'){
+    setTimeout(function(){ try { Notification.requestPermission(); } catch(e){} }, 1500);
+  }
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+  }
+})();
+</script>
+</body>
+</html>
