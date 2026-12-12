@@ -1076,7 +1076,14 @@ document.addEventListener('visibilitychange', function(){
     setTimeout(function(){ try { Notification.requestPermission(); } catch(e){} }, 1500);
   }
   if('serviceWorker' in navigator){
-    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+    var regSW = function(){
+      navigator.serviceWorker.register('sw.js').then(function(r){
+        if(r && r.update) { try { r.update(); } catch(e){} }
+      }).catch(function(){});
+    };
+    regSW();
+    if(document.readyState !== 'complete'){ window.addEventListener('load', regSW); }
+    setTimeout(regSW, 3000);
   }
 })();
 </script>
