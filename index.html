@@ -1069,22 +1069,25 @@ document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ startWatch(); evaluate(); renderAll(); }
 });
 (function boot(){
-  renderAll();
-  if(S.pending){ renderSheet(); }
-  startWatch();
-  if(S.settings.notify && 'Notification' in window && Notification.permission === 'default'){
-    setTimeout(function(){ try { Notification.requestPermission(); } catch(e){} }, 1500);
-  }
-  if('serviceWorker' in navigator){
-    var regSW = function(){
-      navigator.serviceWorker.register('sw.js').then(function(r){
-        if(r && r.update) { try { r.update(); } catch(e){} }
-      }).catch(function(){});
-    };
-    regSW();
-    if(document.readyState !== 'complete'){ window.addEventListener('load', regSW); }
-    setTimeout(regSW, 3000);
-  }
+  // service worker first, so a later failure can never stop offline mode
+  try {
+    if('serviceWorker' in navigator){
+      var regSW = function(){
+        navigator.serviceWorker.register('sw.js').catch(function(){});
+      };
+      regSW();
+      if(document.readyState !== 'complete'){ window.addEventListener('load', regSW); }
+      setTimeout(regSW, 3000);
+    }
+  } catch(e){}
+  try { renderAll(); } catch(e){}
+  try { if(S.pending){ renderSheet(); } } catch(e){}
+  try { startWatch(); } catch(e){}
+  try {
+    if(S.settings.notify && 'Notification' in window && Notification.permission === 'default'){
+      setTimeout(function(){ try { Notification.requestPermission(); } catch(e){} }, 1500);
+    }
+  } catch(e){}
 })();
 </script>
 </body>
