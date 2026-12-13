@@ -1,4 +1,4 @@
-var CACHE = 'hudur-v24';
+var CACHE = 'hudur-v25';
 var ASSETS = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
