@@ -557,7 +557,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.7</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.8</div>
   </section>
 </div>
 </div>
@@ -2738,6 +2738,52 @@ setInterval(function(){ try { syncWatch(); } catch(e){} }, 30000);
 document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
+/* ================= auto update ================= */
+var CURVER = '3.8';
+var BUILD = '20261213T154835';
+var updateBarShown = false, reloading = false;
+function showUpdateBar(){
+  if(updateBarShown) return;
+  updateBarShown = true;
+  try{
+    var bar = document.createElement('div');
+    bar.id = 'updBar';
+    bar.style.cssText = 'position:fixed;left:12px;right:12px;bottom:78px;z-index:9999;background:#0f172a;color:#fff;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 26px rgba(15,23,42,.35);font-family:inherit;direction:rtl';
+    bar.innerHTML = '<span>فيه تحديث جديد — بيتم التحديث دلوقتي…</span>';
+    document.body.appendChild(bar);
+  }catch(e){}
+}
+function doReloadOnce(){
+  if(reloading) return;
+  reloading = true;
+  showUpdateBar();
+  setTimeout(function(){ try{ location.reload(); }catch(e){} }, 1600);
+}
+var LAST_UPD_CHECK = 0;
+function checkUpdate(force){
+  if(reloading) return;
+  var now = Date.now();
+  if(!force && (now - LAST_UPD_CHECK) < 4 * 60 * 1000) return;
+  LAST_UPD_CHECK = now;
+  try{ if(navigator.serviceWorker){ navigator.serviceWorker.getRegistration().then(function(r){ if(r && r.update) r.update(); }).catch(function(){}); } }catch(e){}
+  try{
+    fetch('sw.js?t=' + now, { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(txt){
+      var m = /BUILD\s*=\s*'([^']+)'/.exec(txt || '');
+      if(!m) return;
+      if(m[1] && m[1] !== BUILD) doReloadOnce();
+    }).catch(function(){});
+  }catch(e){}
+}
+try{
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.addEventListener('controllerchange', function(){ doReloadOnce(); });
+  }
+}catch(e){}
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) checkUpdate(false); });
+window.addEventListener('focus', function(){ checkUpdate(false); });
+setInterval(function(){ checkUpdate(true); }, 45 * 60 * 1000);
+setTimeout(function(){ checkUpdate(true); }, 5000);
+
 (function boot(){
   // service worker first, so a later failure can never stop offline mode
   try {
