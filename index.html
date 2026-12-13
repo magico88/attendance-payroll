@@ -411,7 +411,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <svg viewBox="0 0 24 24"><path d="M4 17h3l7-7 3 3-7 7H4z"/><path d="M14 5l5 5"/></svg>
         مفيش رحلات مسجلة الشهر ده
       </div>
-      <button class="btn line" id="btnAddTrip" data-admin-only style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف رحلة</button>
+      <button class="btn line" id="btnAddTrip" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف رحلة</button>
     </div>
     <div class="note gray" id="payTravelNote" hidden><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11v5"/></svg></span><div>حدد سعر الرحلة في الإعدادات، وبدل السفر هيتحسب من الرحلات اللي بتضيفها هنا: الكاملة بسعرها، والذهاب أو العودة لوحدهم بنص السعر.</div></div>
   </section>
@@ -557,7 +557,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.6</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.7</div>
   </section>
 </div>
 </div>
@@ -1277,12 +1277,9 @@ function deleteMonth(p){
   if(periodFor(0).start <= p.start){ toast('الشهر الحالي مايتسمحش'); return; }
   var n = 0;
   daysBetween(p.start, p.end).forEach(function(k){ if(S.days[k]){ delete S.days[k]; n++; } });
-  /* المشاوير بيمسحها المدير بس (قواعد Firestore بتمنع الموظف من حذف التذاكر) */
-  if(isAdmin()){
-    var before = (S.trips || []).length;
-    S.trips = (S.trips || []).filter(function(t){ return !(t && t.date >= p.start && t.date <= p.end); });
-    n += (before - S.trips.length);
-  }
+  var before = (S.trips || []).length;
+  S.trips = (S.trips || []).filter(function(t){ return !(t && t.date >= p.start && t.date <= p.end); });
+  n += (before - S.trips.length);
   save(); renderAll();
   toast('اتمسح ' + fmtNum(n) + ' سجل من ' + periodLabel(p));
 }
@@ -1430,9 +1427,8 @@ function renderTrips(st){
       '<div class="h">' + fmtNum(amt, 0) + ' ' + cur() + '</div>' +
       '<button class="edit" aria-label="امسح"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     var delBtn = row.querySelector('.edit');
-    if(!isAdmin()) delBtn.style.display = 'none';
     delBtn.onclick = function(){
-      if(!needAdmin()) return;
+      if(!isAdmin() && inView()){ toast('ده من حساب المدير بس'); return; }
       S.trips = S.trips.filter(function(x){ return x.id !== t.id; }); save(); renderPay(); toast('تم مسح الرحلة');
     };
     box.appendChild(row);
@@ -2286,7 +2282,7 @@ document.querySelectorAll('#tripSeg button').forEach(function(b){
   b.onclick = function(){ tripType = b.getAttribute('data-tt'); renderTripSeg(); };
 });
 $('tripAdd').onclick = function(){
-  if(!needAdmin()) return;
+  if(!isAdmin() && inView()){ toast('ده من حساب المدير بس'); return; }
   var d = $('tripDate').value;
   if(!d){ toast('اختار تاريخ الرحلة'); return; }
   S.trips.push({ id: 't' + Date.now(), date: d, type: tripType });
