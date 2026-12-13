@@ -510,7 +510,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.7</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.8</div>
   </section>
 </div>
 </div>
@@ -944,9 +944,18 @@ function checkIn(manual){
 }
 function checkOut(manual, timeStr){
   var t = today(), d = S.days[t];
-  if(!d || !d.in){ toast('مفيش حضور مسجل النهاردة'); return; }
+  /* شيفت بدأ امبارح ولسه مفتوح: بنقفل اليوم المفتوح نفسه */
+  if(!d || !d.in){
+    var op = openDays();
+    if(op.length){ t = op[op.length - 1]; d = S.days[t]; }
+  }
+  if(!d || !d.in){ toast('مفيش حضور مسجل'); return; }
   var iso = timeStr ? isoOf(t, timeStr) : new Date().toISOString();
-  if(new Date(iso).getTime() < new Date(d.in).getTime()){
+  var inMs = new Date(d.in).getTime(), outMs = new Date(iso).getTime();
+  if(outMs <= inMs && timeStr){
+    iso = new Date(outMs + 86400000).toISOString();
+    d.outNextDay = true;
+  } else if(outMs < inMs){
     toast('ميعاد الانصراف قبل الحضور، راجع الميعاد'); return false;
   }
   d.out = iso; d.outAuto = !manual;
@@ -1207,7 +1216,7 @@ function renderLog(){
     var times = (d.leave && !d.in)
       ? '<span class="leaveTag">إجازة<em>على الأجر الأساسي بس</em></span>'
       : ('<span class="row"><span class="lbl">من</span><span>' + fmtTime(d.in) + '</span>' + srcIcon(d.inAuto, d.inFix) + '</span>' +
-         '<span class="row"><span class="lbl">إلى</span>' + (d.out ? ('<span>' + fmtTime(d.out) + '</span>' + srcIcon(d.outAuto, d.outFix)) : '<span class="open">لسه في الشغل</span>') + '</span>');
+         '<span class="row"><span class="lbl">إلى</span>' + (d.out ? ('<span>' + fmtTime(d.out) + '</span>' + srcIcon(d.outAuto, d.outFix) + (d.outNextDay ? ' <span class="lbl">(+يوم)</span>' : '')) : '<span class="open">لسه في الشغل</span>') + '</span>');
     row.innerHTML =
       '<div class="d"><div class="n">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div><div class="w">' + AR_DAYS[dd.getDay()] + '</div></div>' +
       '<div class="t">' + times + ((isAdmin() && d.manual) ? '<div class="edtag" title="اتعدل بالإيد">معدّل' + (editedText(d) ? '<em>' + editedText(d) + '</em>' : '') + '</div>' : '') + '</div>' +
@@ -1928,7 +1937,8 @@ function openEditor(key){
         return t;
       };
       es.innerHTML = bit(d.inAuto, d.inFix, 'الحضور') + ' · ' + (d.out ? bit(d.outAuto, d.outFix, 'الانصراف') : 'الانصراف: لسه مفتوح') +
-        '<br>أي ميعاد تعدله بيتحول لـ«يدوي» وبيتشال منه لوكيشن الخريطة.';
+        '<br>أي ميعاد تعدله بيتحول لـ«يدوي» وبيتشال منه لوكيشن الخريطة.' +
+        '<br>لو الانصراف بعد نص الليل (أو شيفت 24 ساعة)، اكتب الميعاد عادي وهو هيتحسب تاني يوم.';
     } else {
       es.innerHTML = 'اليوم ده هيتسجل يدوي.';
     }
@@ -1965,8 +1975,20 @@ function saveEditor(){
     var iso2 = isoOf(k, tout);
     if(!prev || prev.out !== iso2){ rec.outAuto = false; rec.outFix = null; }
     rec.out = iso2;
+    rec.outNextDay = false;
   }
-  if(rec.in && rec.out && new Date(rec.out) < new Date(rec.in)){ toast('الانصراف قبل الحضور'); return; }
+  /* شيفت بيخلص بعد نص الليل أو يوم كامل 24 ساعة: الانصراف بيتحسب تاني يوم */
+  if(rec.in && rec.out){
+    var inMs = new Date(rec.in).getTime(), outMs = new Date(rec.out).getTime();
+    if(outMs <= inMs){
+      if(tout){
+        rec.out = new Date(outMs + 86400000).toISOString();
+        rec.outNextDay = true;
+      } else if(outMs < inMs){
+        toast('الانصراف قبل الحضور'); return;
+      }
+    }
+  }
   rec.manual = true;
   rec.editedBy = who.by;
   rec.editedByName = who.name;
@@ -2415,7 +2437,7 @@ function attendanceRows(){
   st.rows.slice().sort(function(a, b){ return a.key < b.key ? -1 : 1; }).forEach(function(r){
     var d = r.day;
     rows.push([r.key, AR_DAYS[new Date(r.key + 'T12:00:00').getDay()], hhmmOf(d.in), srcLabel(d.inAuto),
-      d.out ? hhmmOf(d.out) : 'لسه مفتوح', d.out ? srcLabel(d.outAuto) : '', (Math.round(r.hours * 100) / 100).toFixed(2),
+      d.out ? (hhmmOf(d.out) + (d.outNextDay ? ' (+يوم)' : '')) : 'لسه مفتوح', d.out ? srcLabel(d.outAuto) : '', (Math.round(r.hours * 100) / 100).toFixed(2),
       d.inFix ? mapsUrl(d.inFix) : '', d.outFix ? mapsUrl(d.outFix) : ''].concat(showEdit ? [
       d.manual ? ('معدّل' + (editedText(d) ? ' — ' + editedText(d) : '')) : ''] : []));
   });
@@ -2443,7 +2465,7 @@ function printAttendance(){
     var loc = d.inFix ? (Number(d.inFix.lat).toFixed(5) + ', ' + Number(d.inFix.lon).toFixed(5)) : (d.inAuto ? '—' : '');
     return '<tr><td>' + r.key + '</td><td>' + AR_DAYS[new Date(r.key + 'T12:00:00').getDay()] + '</td>' +
       '<td>' + hhmmOf(d.in) + '</td><td>' + srcLabel(d.inAuto) + '</td>' +
-      '<td>' + (d.out ? hhmmOf(d.out) : 'لسه مفتوح') + '</td><td>' + (d.out ? srcLabel(d.outAuto) : '—') + '</td>' +
+      '<td>' + (d.out ? (hhmmOf(d.out) + (d.outNextDay ? ' <span style="font-size:10px">(+يوم)</span>' : '')) : 'لسه مفتوح') + '</td><td>' + (d.out ? srcLabel(d.outAuto) : '—') + '</td>' +
       '<td>' + fmtNum(r.hours, 2) + '</td><td dir="ltr">' + loc + '</td>' +
       (printEdit ? ('<td>' + (d.manual ? ('معدّل' + (editedText(d) ? '<br><span style="font-size:10px">' + editedText(d) + '</span>' : '')) : '—') + '</td>') : '') + '</tr>';
   }).join('') + daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && S.days[k].leave && !S.days[k].in; }).sort().map(function(k){
