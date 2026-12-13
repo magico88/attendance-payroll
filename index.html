@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e7c66">
-<meta name="description" content="تسجيل حضور وانصراف باللوكيشن وحساب المرتب">
-<title>Attendance &amp; Payroll</title>
+<meta name="description" content="فين إمتى كام — تسجيل حضور وانصراف باللوكيشن وحساب المرتب">
+<title>فين إمتى كام</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Attendance">
+<meta name="apple-mobile-web-app-title" content="فين إمتى كام">
 <style>
 :root{
   --bg:#f2f5f9; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
@@ -274,7 +277,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 <div id="authGate" style="position:fixed;inset:0;z-index:9999;background:#eef2f7;overflow:auto;display:block">
   <div style="max-width:430px;margin:0 auto;padding:22px 14px 40px">
     <div style="text-align:center;margin-bottom:14px">
-      <div style="font-size:20px;font-weight:800;color:#0f172a">Attendance &amp; Payroll</div>
+      <div style="font-size:20px;font-weight:800;color:#0f172a">فين إمتى كام</div>
       <div id="gateSub" style="font-size:12.5px;color:#64748b;margin-top:4px">اعمل حسابك عشان تبدأ</div>
     </div>
     <div style="background:#fff;border-radius:18px;padding:16px 15px;box-shadow:0 10px 28px rgba(15,23,42,.10)">
@@ -307,8 +310,8 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 <header class="top">
   <div class="top-row">
     <div class="brand">
-      <span class="logo"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
-      Attendance &amp; Payroll
+      <span class="logo"><svg viewBox="0 0 24 24"><path d="M12 21.5s6.4-5.4 6.4-10.3a6.4 6.4 0 1 0-12.8 0C5.6 16.1 12 21.5 12 21.5z"/><circle cx="12" cy="10.6" r="4.1" fill="#0e7c66"/><path d="M12 10.6V7.9M12 10.6l1.9 1.4" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" fill="none"/></svg></span>
+      فين إمتى كام
     </div>
     <div id="topPill" class="pill off"><span class="dot"></span><span>مش متصل</span></div>
   </div>
@@ -362,7 +365,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 
     <div class="card" id="installCard" hidden>
       <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span>ثبت التطبيق على الشاشة</div>
-      <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.6">ثبت <b>Attendance &amp; Payroll</b> على الشاشة الرئيسية عشان يفتح على طول من غير شريط المتصفح، ويشتغل حتى لو الشبكة قطعت.</p>
+      <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.6">ثبت <b>فين إمتى كام</b> على الشاشة الرئيسية عشان يفتح على طول من غير شريط المتصفح، ويشتغل حتى لو الشبكة قطعت.</p>
       <button class="btn primary" id="btnInstall">تثبيت التطبيق</button>
     </div>
 
@@ -601,7 +604,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.7</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">فين إمتى كام · الإصدار 4.8</div>
   </section>
 </div>
 </div>
@@ -2780,7 +2783,7 @@ function bioRegister(){
   var ch = new Uint8Array(32); crypto.getRandomValues(ch);
   navigator.credentials.create({ publicKey: {
     challenge: ch,
-    rp: { name: 'Attendance & Payroll', id: location.hostname },
+    rp: { name: 'فين إمتى كام', id: location.hostname },
     user: { id: id, name: email, displayName: email },
     pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
     authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
@@ -2975,7 +2978,7 @@ function printAttendance(){
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #0f172a;padding-bottom:10px;margin-bottom:0">' +
         '<div>' +
           '<div style="font-size:20px;font-weight:800">كشف الحضور والانصراف</div>' +
-          '<div style="font-size:11px;color:#475569;margin-top:3px">Attendance &amp; Payroll — كشف رسمي</div>' +
+          '<div style="font-size:11px;color:#475569;margin-top:3px">فين إمتى كام — كشف رسمي</div>' +
         '</div>' +
         '<div style="text-align:left;font-size:11px;color:#334155;line-height:1.7">' +
           '<b style="font-size:13px;color:#0f172a">' + (empName || '—') + '</b><br>' +
@@ -3094,8 +3097,8 @@ document.addEventListener('visibilitychange', function(){
   syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){}
 });
 /* ================= auto update ================= */
-var CURVER = '4.7';
-var BUILD = '20261213T200000';
+var CURVER = '4.8';
+var BUILD = '20261213T230000';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
