@@ -266,6 +266,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div class="m" id="payMonth">—</div>
         <button id="payNext" aria-label="الشهر التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       </div>
+      <button class="btn line" id="btnCycleJump" style="margin:2px 0 12px;font-weight:700"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="cycleJumpTxt">شهر العمل</span></button>
       <div class="stat">
         <div class="s"><div class="k">أيام الحضور</div><div class="v" id="payDays">0</div></div>
         <div class="s"><div class="k">إجمالي الساعات</div><div class="v" id="payHours">0<small>س</small></div></div>
@@ -294,6 +295,18 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
   <!-- ============ SETTINGS ============ -->
   <section id="view-settings" class="view">
     <div class="card">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>شهر العمل<span class="sp" id="periodHint"></span></div>
+      <div class="row2">
+        <div><label class="f">يبدأ يوم</label><input class="f" id="setStartDay" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
+        <div><label class="f">وينتهي يوم</label><input class="f" id="setEndDay" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
+      </div>
+      <div id="periodMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px"></div>
+      <div style="font-size:13px;color:#334155;margin-top:10px;line-height:1.7">الفترة الحالية: <b id="periodNow">—</b></div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">حددها مرة واحدة وبتتكرر لوحدها كل شهر بنفس التواريخ. لو البداية أكبر من النهاية، الفترة بتعدي على شهرين (زي 26 لحد 25). شيت الحضور وشيت المرتب بيمشوا على الفترة دي، وتقدر تنقل للفترة اللي قبلها أو اللي بعدها بسهام الشهر.</div>
+      <button class="btn ghost sm" id="btnPeriodMonth" style="margin-top:10px">خليها الشهر الميلادي (1 لآخر الشهر)</button>
+    </div>
+
+    <div class="card">
       <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>مكان الشغل</div>
       <div id="setWorkNone" style="font-size:13.5px;color:#475569;line-height:1.6">لسه محددتش مكان الشغل.</div>
       <div id="setWorkInfo" hidden style="font-size:13.5px;color:#475569;line-height:1.6">
@@ -305,18 +318,6 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div><label class="f">مسافة الإشعار (متر)</label><input class="f" id="setDepart" type="number" inputmode="numeric" min="200" max="10000" step="100"></div>
       </div>
       <button class="btn ghost sm" id="btnSetWork2" style="margin-top:10px">أعد تحديد المكان من موقعي</button>
-    </div>
-
-    <div class="card">
-      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>شهر العمل<span class="sp" id="periodHint"></span></div>
-      <div class="row2">
-        <div><label class="f">يبدأ يوم</label><input class="f" id="setStartDay" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
-        <div><label class="f">وينتهي يوم</label><input class="f" id="setEndDay" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
-      </div>
-      <div id="periodMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px"></div>
-      <div style="font-size:13px;color:#334155;margin-top:10px;line-height:1.7">الفترة الحالية: <b id="periodNow">—</b></div>
-      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">حددها مرة واحدة وبتتكرر لوحدها كل شهر بنفس التواريخ. لو البداية أكبر من النهاية، الفترة بتعدي على شهرين (زي 26 لحد 25). شيت الحضور وشيت المرتب بيمشوا على الفترة دي، وتقدر تنقل للفترة اللي قبلها أو اللي بعدها بسهام الشهر.</div>
-      <button class="btn ghost sm" id="btnPeriodMonth" style="margin-top:10px">خليها الشهر الميلادي (1 لآخر الشهر)</button>
     </div>
 
     <div class="card">
@@ -762,7 +763,14 @@ function go(v){
   var sc = document.querySelector('.scroll'); if(sc) sc.scrollTop = 0;
   renderAll();
 }
+function updateCycleJump(){
+  var t = $('cycleJumpTxt');
+  if(!t) return;
+  var c = cycleOf(), p = periodFor(payOff || 0);
+  t.textContent = 'شهر العمل: من ' + c.startDay + ' لـ ' + c.endDay + ' · ' + periodLabel(p) + ' · تعديل';
+}
 function renderAll(){
+  try { updateCycleJump(); } catch(e){}
   renderTop(); renderHome(); renderLog(); renderPay(); renderSettings();
   $('setupCard').hidden = !!S.settings.work;
   $('locCard').hidden = !S.settings.work;
@@ -1138,6 +1146,7 @@ function doAuth(kind){
     $('btnSignIn').disabled = false; $('btnSignUp').disabled = false;
   });
 }
+if($('btnCycleJump')) $('btnCycleJump').onclick = function(){ go('settings'); try { document.querySelector('.scroll').scrollTop = 0; } catch(e){} };
 if($('btnSignIn')) $('btnSignIn').onclick = function(){ doAuth('in'); };
 if($('btnSignUp')) $('btnSignUp').onclick = function(){ doAuth('up'); };
 if($('btnSignOut')) $('btnSignOut').onclick = function(){
