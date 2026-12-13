@@ -179,6 +179,8 @@ nav.tabs{flex:0 0 auto;z-index:30;background:rgba(255,255,255,.98);backdrop-filt
   #printArea .muted{color:#475569;font-size:11px}
 }
 body.role-employee [data-admin-only]{display:none!important}
+.edtag{margin-top:5px;display:inline-block;font-size:10.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:8px;padding:2px 7px;line-height:1.5}
+.edtag em{font-style:normal;font-weight:600;color:#a16207;margin-right:4px;font-size:10px}
 body.role-employee input[readonly]{background:#f1f5f9;color:#475569}
 h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;letter-spacing:.2px}
 
@@ -508,7 +510,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.4</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.5</div>
   </section>
 </div>
 </div>
@@ -1210,6 +1212,7 @@ function renderLog(){
       '<div class="d"><div class="n">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div><div class="w">' + AR_DAYS[dd.getDay()] + '</div></div>' +
       '<div class="t">' + times + '</div>' +
       '<div class="h' + (d.out || d.leave ? '' : ' open') + '">' + ((d.leave && !d.in) ? '—' : fmtDur(hoursOf(d))) + '</div>' +
+      (d.manual ? '<div class="edtag" title="اتعدل بالإيد">معدّل' + (editedText(d) ? '<em>' + editedText(d) + '</em>' : '') + '</div>' : '') +
       '<button class="edit" aria-label="تعديل"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>';
     row.querySelector('.edit').onclick = function(){ openEditor(k); };
     box.appendChild(row);
@@ -1883,6 +1886,26 @@ function setEditKind(k){
   var es = $('editSrc');
   if(es && k === 'leave') es.innerHTML = 'الإجازة بتتحسب على الأجر الأساسي بس، من غير بدل وجبة ولا بدل موقع ولا بدل سفر.';
 }
+function editedWhen(ts){
+  if(!ts) return '';
+  try {
+    var d = new Date(ts);
+    return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }) + ' ' + fmtTime(d.toISOString());
+  } catch(e){ return ''; }
+}
+/* الاسم اللي بيتكتب على اليوم: المدير باسم المدير، والموظف باسمه هو */
+function editorTag(){
+  if(!SYNC.signed) return { by: '', name: '' };
+  if(isAdmin() || inView()) return { by: SYNC.uid || '', name: 'المدير' + (SYNC.email ? ' · ' + SYNC.email : '') };
+  return { by: SYNC.uid || '', name: S.settings.name || SYNC.email || '' };
+}
+function editedText(d){
+  if(!d || !d.manual) return '';
+  var parts = [];
+  if(d.editedByName) parts.push(d.editedByName);
+  if(d.editedAt) parts.push(editedWhen(d.editedAt));
+  return parts.join(' · ');
+}
 function openEditor(key){
   editKey = key;
   var d = S.days[key] || {};
@@ -1898,6 +1921,10 @@ function openEditor(key){
   /* مسح اليوم للمدير بس (الموظف بيعدل أيامه، مابيمسحهاش) */
   if($('editDel')) $('editDel').style.display = isAdmin() ? '' : 'none';
   var es = $('editSrc');
+  if(es && d.manual){
+    var et = editedText(d);
+    es.innerHTML = '<div style="color:#92400e;font-weight:700;margin-bottom:4px">معدّل بالإيد' + (et ? ' · ' + et : '') + '</div>';
+  }
   if(es && !d.leave){
     if(key && (d.in || d.out)){
       var bit = function(auto, fix, label){
@@ -1921,8 +1948,9 @@ function saveEditor(){
   var k = $('editDate').value, tin = $('editIn').value, tout = $('editOut').value;
   if(!k){ toast('اختار التاريخ'); return; }
   if(k > today()){ toast('مش ينفع تسجل يوم لسه ما جاش'); return; }
+  var who = editorTag();
   if(editKind === 'leave'){
-    S.days[k] = { leave: true, manual: true, upd: Date.now() };
+    S.days[k] = { leave: true, manual: true, editedBy: who.by, editedByName: who.name, editedAt: Date.now(), upd: Date.now() };
     save(); closeEditor(); renderAll(); toast('اتسجل يوم إجازة');
     return;
   }
@@ -1940,6 +1968,9 @@ function saveEditor(){
   }
   if(rec.in && rec.out && new Date(rec.out) < new Date(rec.in)){ toast('الانصراف قبل الحضور'); return; }
   rec.manual = true;
+  rec.editedBy = who.by;
+  rec.editedByName = who.name;
+  rec.editedAt = Date.now();
   rec.upd = Date.now();
   if(rec.leave) delete rec.leave;
   S.days[k] = rec;
@@ -2377,15 +2408,17 @@ async function shareText(text, filename, mime){
 function attendanceRows(){
   var p = periodFor(logOff || 0), st = periodStats(p);
   var rows = [['شيت الحضور والانصراف', periodLabel(p)], ['الموظف', S.settings.name || ''], []];
-  rows.push(['التاريخ','اليوم','الحضور','حضور (المصدر)','الانصراف','انصراف (المصدر)','المدة (ساعة)','لوكيشن الحضور','لوكيشن الانصراف']);
+  rows.push(['التاريخ','اليوم','الحضور','حضور (المصدر)','الانصراف','انصراف (المصدر)','المدة (ساعة)','لوكيشن الحضور','لوكيشن الانصراف','التعديل']);
   st.rows.slice().sort(function(a, b){ return a.key < b.key ? -1 : 1; }).forEach(function(r){
     var d = r.day;
     rows.push([r.key, AR_DAYS[new Date(r.key + 'T12:00:00').getDay()], hhmmOf(d.in), srcLabel(d.inAuto),
       d.out ? hhmmOf(d.out) : 'لسه مفتوح', d.out ? srcLabel(d.outAuto) : '', (Math.round(r.hours * 100) / 100).toFixed(2),
-      d.inFix ? mapsUrl(d.inFix) : '', d.outFix ? mapsUrl(d.outFix) : '']);
+      d.inFix ? mapsUrl(d.inFix) : '', d.outFix ? mapsUrl(d.outFix) : '',
+      d.manual ? ('معدّل' + (editedText(d) ? ' — ' + editedText(d) : '')) : '']);
   });
   daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && S.days[k].leave && !S.days[k].in; }).sort().forEach(function(k){
-    rows.push([k, AR_DAYS[new Date(k + 'T12:00:00').getDay()], '', 'إجازة', '', 'إجازة', '', '', '']);
+    rows.push([k, AR_DAYS[new Date(k + 'T12:00:00').getDay()], '', 'إجازة', '', 'إجازة', '', '', '',
+      S.days[k].manual ? ('معدّل' + (editedText(S.days[k]) ? ' — ' + editedText(S.days[k]) : '')) : '']);
   });
   var locN = 0, manN = 0;
   st.rows.forEach(function(r){ if(r.day.inAuto) locN++; else manN++; });
@@ -2408,14 +2441,16 @@ function printAttendance(){
     return '<tr><td>' + r.key + '</td><td>' + AR_DAYS[new Date(r.key + 'T12:00:00').getDay()] + '</td>' +
       '<td>' + hhmmOf(d.in) + '</td><td>' + srcLabel(d.inAuto) + '</td>' +
       '<td>' + (d.out ? hhmmOf(d.out) : 'لسه مفتوح') + '</td><td>' + (d.out ? srcLabel(d.outAuto) : '—') + '</td>' +
-      '<td>' + fmtNum(r.hours, 2) + '</td><td dir="ltr">' + loc + '</td></tr>';
+      '<td>' + fmtNum(r.hours, 2) + '</td><td dir="ltr">' + loc + '</td>' +
+      '<td>' + (d.manual ? ('معدّل' + (editedText(d) ? '<br><span style="font-size:10px">' + editedText(d) + '</span>' : '')) : '—') + '</td></tr>';
   }).join('') + daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && S.days[k].leave && !S.days[k].in; }).sort().map(function(k){
-    return '<tr><td>' + k + '</td><td>' + AR_DAYS[new Date(k + 'T12:00:00').getDay()] + '</td><td>—</td><td>إجازة</td><td>—</td><td>إجازة</td><td>—</td><td>—</td></tr>';
+    return '<tr><td>' + k + '</td><td>' + AR_DAYS[new Date(k + 'T12:00:00').getDay()] + '</td><td>—</td><td>إجازة</td><td>—</td><td>إجازة</td><td>—</td><td>—</td><td>' +
+      (S.days[k].manual ? ('معدّل' + (editedText(S.days[k]) ? '<br><span style="font-size:10px">' + editedText(S.days[k]) + '</span>' : '')) : '—') + '</td></tr>';
   }).join('');
   var html = '<h2>شيت الحضور والانصراف' + (S.settings.name ? ' — ' + S.settings.name : '') + '</h2>' +
     '<div class="muted">' + periodLabel(p) + ' · ' + st.days + ' يوم حضور · ' + fmtNum(st.totalH, 1) + ' ساعة · راحة ' + fmtNum(st.breakMin || 0) + ' دقيقة/يوم' + (st.leaveDays ? ' · ' + st.leaveDays + ' يوم إجازة (على الأجر الأساسي بس)' : '') + '</div>' +
-    '<table><tr><th>التاريخ</th><th>اليوم</th><th>الحضور</th><th>المصدر</th><th>الانصراف</th><th>المصدر</th><th>المدة (ساعة)</th><th>إحداثيات اللوكيشن</th></tr>' + body + '</table>' +
-    '<div class="muted" style="margin-top:6px">لوكيشن = اتسجل من موقع الشغل · يدوي = اتكتب بالإيد. رابط الخريطة لكل سجل موجود في ملف CSV.</div>';
+    '<table><tr><th>التاريخ</th><th>اليوم</th><th>الحضور</th><th>المصدر</th><th>الانصراف</th><th>المصدر</th><th>المدة (ساعة)</th><th>إحداثيات اللوكيشن</th><th>التعديل</th></tr>' + body + '</table>' +
+    '<div class="muted" style="margin-top:6px">لوكيشن = اتسجل من موقع الشغل · يدوي = اتكتب بالإيد · معدّل = حد عدّل اليوم بإيده (الاسم والوقت جنبه). رابط الخريطة لكل سجل موجود في ملف CSV.</div>';
   $('printArea').innerHTML = html;
   var old = document.title;
   document.title = fileBase('attendance', p);
