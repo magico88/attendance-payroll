@@ -243,7 +243,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 
 <div class="scroll">
 <div class="app">
-  <div id="viewBanner" hidden style="margin:0 0 12px;padding:11px 13px;border-radius:14px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px"><span style="flex:1">بتعدل حساب <b id="viewName"></b></span><button id="btnExitView" class="btn ghost sm" style="padding:6px 10px">خروج</button></div>
+  <div id="viewBanner" hidden style="margin:0 0 12px;padding:11px 13px;border-radius:14px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">بتعدل حساب <b id="viewName"></b><span id="viewWarn" hidden style="display:block;font-weight:600;font-size:11.5px;color:#b91c1c;margin-top:3px"></span></span><button id="btnExitView" class="btn ghost sm" style="padding:6px 10px">خروج</button></div>
   <!-- ============ HOME ============ -->
   <section id="view-home" class="view active">
     <div class="card hero">
@@ -409,6 +409,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 
     <div class="card">
       <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><circle cx="12" cy="12" r="2.4"/></svg></span>المرتب والبدلات</div>
+      <div id="payEmpNote" hidden style="font-size:12.5px;color:#1e3a8a;background:#e0e7ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.6">تقدر تعدل أي رقم هنا، وبعدها اضغط «إرسال طلب تعديل للمدير». الرقم القديم بيفضل شغال لحد ما المدير يوافق.</div>
       <div><label class="f">المرتب الشهري الثابت</label><input class="f" id="setMonthly" type="number" inputmode="decimal" min="0" step="50" placeholder="0"></div>
       <div class="row2" style="margin-top:12px">
         <div><label class="f">بدل وجبة / يوم حضور</label><input class="f" id="setMeal" type="number" inputmode="decimal" min="0" step="5" placeholder="0"></div>
@@ -437,6 +438,15 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <button class="btn ghost sm" id="btnHourlyAuto" data-admin-only style="margin-top:10px">رجّع الحساب التلقائي</button>
       <button class="btn primary sm" id="btnSavePay" data-admin-only style="margin-top:12px">حفظ إعدادات المرتب</button>
+      <button class="btn primary sm" id="btnPayReq" hidden style="margin-top:12px">إرسال طلب تعديل للمدير</button>
+      <div id="payReqHint" hidden style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6"></div>
+    </div>
+
+    <div class="card" id="payReqCard" hidden>
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H8l-4 4z"/><path d="M8 9h8M8 12.5h5"/></svg></span>طلب تعديل المرتب<span class="sp" id="payReqBadge"></span></div>
+      <div id="payReqBody"></div>
+      <button class="btn ghost sm" id="btnPayReqCancel" hidden style="margin-top:10px;color:#b91c1c">إلغاء الطلب</button>
+      <button class="btn ghost sm" id="btnPayReqRefresh" style="margin-top:10px">تحديث حالة الطلب</button>
     </div>
 
     <div class="card">
@@ -454,6 +464,14 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       <div class="empty" id="empEmpty" hidden>مفيش حسابات تانية لسه. أي حد يعمل حساب هيتضاف هنا.</div>
       <button class="btn ghost sm" id="btnEmpReload" style="margin-top:10px">تحديث القائمة</button>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">من هنا تفتح شيت أي موظف وتعدل أيامه وإعداداته.</div>
+    </div>
+
+    <div class="card" id="payReqAdmin" hidden>
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H8l-4 4z"/><path d="M9 11l2.5 2.5L16 8"/></svg></span>طلبات تعديل المرتب<span class="sp" id="payReqCount"></span></div>
+      <div class="list" id="payReqAdminList"></div>
+      <div class="empty" id="payReqEmpty" hidden>مفيش طلبات مستنية دلوقتي.</div>
+      <button class="btn ghost sm" id="btnPayReqAdminRefresh" style="margin-top:10px">تحديث الطلبات</button>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">لما توافق، الأرقام الجديدة بتتطبق على حساب الموظف على طول. لو رفضت، بياناته بتفضل زي ما هي.</div>
     </div>
 
     <div class="card" id="accCard">
@@ -490,7 +508,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.9</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.1</div>
   </section>
 </div>
 </div>
@@ -584,11 +602,13 @@ var DEF = {
       stdHours: 8, daysPerMonth: 26, otMult: 1.5, hourly: 0, breakMin: 60 } },
   days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home', owner: null, locPausedAt: 0
 };
-var S = load();
-function load(){
+function bucketKey(owner){ return owner ? (KEY + '.u.' + owner) : KEY; }
+var S = loadBucket(null);
+function freshState(){ return JSON.parse(JSON.stringify(DEF)); }
+function loadBucket(owner){
   try {
-    var raw = localStorage.getItem(KEY);
-    if(!raw) return JSON.parse(JSON.stringify(DEF));
+    var raw = localStorage.getItem(bucketKey(owner));
+    if(!raw) return freshState();
     var s = JSON.parse(raw);
     var out = JSON.parse(JSON.stringify(DEF));
     if(s && typeof s === 'object'){
@@ -610,10 +630,10 @@ function load(){
       out.locPausedAt = s.locPausedAt || 0;
     }
     return out;
-  } catch(e){ return JSON.parse(JSON.stringify(DEF)); }
+  } catch(e){ return freshState(); }
 }
 function save(){
-  if(!inView()){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+  if(!inView()){ try { localStorage.setItem(bucketKey(S.owner), JSON.stringify(S)); } catch(e){} }
   try { queueSync(); } catch(e){}
 }
 
@@ -751,6 +771,7 @@ function stopWatch(reason){
   renderLive();
 }
 function syncWatch(){
+  if(!S.settings || !S.settings.work){ stopWatch('idle'); return false; }
   var st = winState();
   if(!st.active){ if(watchId !== null || geoState === 'ok' || geoState === 'waiting') stopWatch('idle'); return false; }
   if(watchId === null) startWatch();
@@ -1258,15 +1279,15 @@ function renderSettings(){
   if($('swWin')) $('swWin').classList.toggle('on', !!s.winOn);
   setField('setRadius', s.radius);
   setField('setDepart', s.departDist);
-  setField('setMonthly', p.monthly || '');
-  setField('setMeal', p.mealPerDay || '');
-  setField('setSite', p.sitePerDay || '');
-  setField('setTripRate', p.tripRate || '');
-  setField('setStdHours', p.stdHours || '');
-  setField('setBreakMin', (p.breakMin === 0 || p.breakMin) ? p.breakMin : '');
-  setField('setDaysMonth', p.daysPerMonth || '');
-  setField('setHourly', p.hourly || '');
-  renderOtSeg(); renderHourlyBox();
+  setField('setMonthly', shownPay('monthly', p.monthly));
+  setField('setMeal', shownPay('mealPerDay', p.mealPerDay));
+  setField('setSite', shownPay('sitePerDay', p.sitePerDay));
+  setField('setTripRate', shownPay('tripRate', p.tripRate));
+  setField('setStdHours', shownPay('stdHours', p.stdHours));
+  setField('setBreakMin', shownPay('breakMin', (p.breakMin === 0 || p.breakMin) ? p.breakMin : ''));
+  setField('setDaysMonth', shownPay('daysPerMonth', p.daysPerMonth));
+  setField('setHourly', shownPay('hourly', p.hourly));
+  renderOtSeg(); renderHourlyBox(); renderPayReq(); renderPayReqAdmin();
   var c = cycleOf(), bp = basePeriod();
   setField('setStartDay', c.startDay);
   setField('setEndDay', c.endDay);
@@ -1283,12 +1304,236 @@ function renderSettings(){
   try { renderAccount(); } catch(e){}
 }
 
+/* ================= تعديل المرتب بموافقة المدير ================= */
+var PAYEDIT = {};
+var PAY_META = [
+  ['monthly', 'المرتب الشهري'],
+  ['mealPerDay', 'بدل الوجبة في اليوم'],
+  ['sitePerDay', 'بدل الموقع في اليوم'],
+  ['tripRate', 'بدل الرحلة الكاملة'],
+  ['stdHours', 'ساعات العمل في اليوم'],
+  ['breakMin', 'الراحة بالدقايق'],
+  ['daysPerMonth', 'أيام العمل في الشهر'],
+  ['hourly', 'سعر الساعة']
+];
+function payLabel(k){ for(var i=0;i<PAY_META.length;i++){ if(PAY_META[i][0] === k) return PAY_META[i][1]; } return k; }
+function shownPay(k, stored){
+  if(!isAdmin() && PAYEDIT[k] !== undefined) return PAYEDIT[k];
+  return stored;
+}
+function clearPayEdit(){ PAYEDIT = {}; }
+var PAY_INPUT_IDS = ['setMonthly','setMeal','setSite','setTripRate','setStdHours','setBreakMin','setDaysMonth','setHourly'];
+function resetPayInputs(){
+  var map = { setMonthly:'monthly', setMeal:'mealPerDay', setSite:'sitePerDay', setTripRate:'tripRate', setStdHours:'stdHours', setBreakMin:'breakMin', setDaysMonth:'daysPerMonth', setHourly:'hourly' };
+  PAY_INPUT_IDS.forEach(function(id){
+    var el = $(id);
+    if(!el) return;
+    delete EDITED[id];
+    if(TYPING.el === el) TYPING.el = null;
+    var v = S.settings.pay[map[id]];
+    el.value = (v === 0 || v) ? v : '';
+  });
+}
+function myReqs(){ return Array.isArray(S.payReqs) ? S.payReqs : []; }
+function pendingReq(){ var r = myReqs(); for(var i=0;i<r.length;i++){ if(r[i].status === 'pending') return r[i]; } return null; }
+function reqWhen(at){
+  if(!at) return '';
+  try {
+    var d = new Date(at);
+    return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) + ' · ' + fmtTime(d.toISOString());
+  } catch(e){ return ''; }
+}
+function reqChangesHtml(changes){
+  var out = '';
+  Object.keys(changes || {}).forEach(function(k){
+    var c = changes[k] || {};
+    out += '<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid #f1f5f9">'
+      + '<span style="color:#475569">' + payLabel(k) + '</span>'
+      + '<span style="font-weight:800;direction:ltr">' + fmtNum(c.from || 0, 2) + ' ← ' + fmtNum(c.to || 0, 2) + '</span></div>';
+  });
+  return out || '<div style="font-size:13px;color:var(--muted)">مفيش تفاصيل.</div>';
+}
+function payReqHintTxt(){
+  if(!SYNC.signed) return 'عشان تبعت طلب تعديل للمدير، سجّل دخول بحسابك من تحت.';
+  var n = Object.keys(PAYEDIT).length;
+  if(!n) return 'عدّل الرقم اللي عايزه وبعدها ابعت الطلب.';
+  return 'عندك ' + n + ' تغيير مستني يتبعت.';
+}
+function renderPayReq(){
+  var card = $('payReqCard'), body = $('payReqBody');
+  if(!card || !body) return;
+  var show = !isAdmin() && !!SYNC.signed;
+  card.hidden = !show;
+  if($('payEmpNote')) $('payEmpNote').hidden = !show || !SYNC.signed;
+  if($('btnPayReq')){
+    $('btnPayReq').hidden = !show;
+    $('btnPayReq').disabled = !SYNC.signed || !Object.keys(PAYEDIT).length;
+    $('btnPayReq').textContent = pendingReq() ? 'استبدال الطلب المستني بطلب جديد' : 'إرسال طلب تعديل للمدير';
+  }
+  if($('payReqHint')){ $('payReqHint').hidden = !show; $('payReqHint').textContent = show ? payReqHintTxt() : ''; }
+  if(!show) return;
+  var pend = pendingReq(), last = myReqs()[0], html = '', badge = '', bcol = '#64748b';
+  if(pend){
+    badge = 'مستني الموافقة'; bcol = '#b45309';
+    html = '<div style="font-size:13px;font-weight:800;color:#b45309;margin-bottom:6px">طلبك مستني موافقة المدير</div>'
+      + reqChangesHtml(pend.changes)
+      + '<div style="font-size:12px;color:var(--muted);margin-top:8px">اتبعت ' + reqWhen(pend.at) + ' · الرقم القديم لسه شغال لحد ما يتوافق عليه.</div>';
+  } else if(last){
+    if(last.status === 'approved'){
+      badge = 'تمت الموافقة'; bcol = '#15803d';
+      html = '<div style="font-size:13px;font-weight:800;color:#15803d;margin-bottom:6px">المدير وافق على طلبك</div>'
+        + reqChangesHtml(last.changes)
+        + '<div style="font-size:12px;color:var(--muted);margin-top:8px">اتوافق عليه ' + reqWhen(last.decidedAt || last.at) + ' والأرقام الجديدة بقت شغالة.</div>';
+    } else if(last.status === 'rejected'){
+      badge = 'مرفوض'; bcol = '#b91c1c';
+      html = '<div style="font-size:13px;font-weight:800;color:#b91c1c;margin-bottom:6px">المدير رفض الطلب</div>'
+        + reqChangesHtml(last.changes)
+        + '<div style="font-size:12px;color:var(--muted);margin-top:8px">اترفض ' + reqWhen(last.decidedAt || last.at) + ' · بيانات المرتب زي ما هي.</div>'
+        + (last.note ? '<div style="font-size:12.5px;color:#334155;margin-top:6px">ملاحظة المدير: ' + last.note + '</div>' : '');
+    } else {
+      badge = 'ملغي'; bcol = '#64748b';
+      html = '<div style="font-size:13px;color:#475569;margin-bottom:6px">آخر طلب اتلغى (اتبعته غيره أحدث منه).</div>' + reqChangesHtml(last.changes);
+    }
+  } else {
+    html = '<div style="font-size:13px;color:var(--muted);line-height:1.7">مفيش طلبات تعديل لسه. عدّل رقم في المرتب من فوق واضغط «إرسال طلب تعديل».</div>';
+  }
+  if($('payReqBadge')){ $('payReqBadge').textContent = badge; $('payReqBadge').style.color = bcol; $('payReqBadge').style.fontWeight = '800'; $('payReqBadge').style.fontSize = '12px'; }
+  body.innerHTML = html;
+  if($('btnPayReqCancel')) $('btnPayReqCancel').hidden = !pend;
+}
+function submitPayReq(){
+  if(isAdmin()) return;
+  if(!SYNC.signed){ toast('سجّل دخول الأول عشان تبعت طلب للمدير'); return; }
+  if(!window.FB || !window.FB.ready){ toast('محتاج نت عشان تبعت الطلب'); return; }
+  var changes = {};
+  Object.keys(PAYEDIT).forEach(function(k){
+    var from = S.settings.pay[k] || 0;
+    if(PAYEDIT[k] !== from) changes[k] = { from: from, to: PAYEDIT[k] };
+  });
+  if(!Object.keys(changes).length){ toast('مفيش تغيير جديد تبعته'); return; }
+  var pend = pendingReq();
+  var step = (pend && pend.id) ? window.FB.cancelPayReq(pend.id).catch(function(){}) : Promise.resolve();
+  if($('btnPayReq')) $('btnPayReq').disabled = true;
+  step.then(function(){
+    return window.FB.createPayReq({
+      at: Date.now(), by: SYNC.uid, byName: S.settings.name || SYNC.email || '',
+      status: 'pending', changes: changes
+    });
+  }).then(function(){
+    clearPayEdit(); resetPayInputs();
+    return window.FB.listPayReqs().then(function(list){ S.payReqs = list || []; });
+  }).then(function(){
+    rawSet();
+    try { renderSettings(); } catch(e){}
+    try { renderPay(); } catch(e){}
+    toast('طلبك اتبعت للمدير');
+  }).catch(function(e){
+    if($('btnPayReq')) $('btnPayReq').disabled = false;
+    toast('الطلب ما اتبعتش: ' + ((e && (e.code || e.message)) || ''));
+  });
+}
+function refreshMyReqs(){
+  if(!SYNC.signed || !window.FB || !window.FB.ready){ toast('محتاج تكون مسجل دخول ونت شغال'); return; }
+  window.FB.listPayReqs().then(function(list){
+    S.payReqs = list || []; rawSet(); renderPayReq();
+    var last = myReqs()[0];
+    if(last && last.status === 'approved'){
+      return window.FB.loadAll().then(function(d){
+        applyRemote(d); clearPayEdit(); resetPayInputs();
+        try { renderSettings(); } catch(e){}
+        try { renderPay(); } catch(e){}
+      }).catch(function(){});
+    }
+  }).then(function(){ toast('اتحدثت حالة الطلب'); })
+    .catch(function(e){ toast('مش عارف أجيب حالة الطلب دلوقتي'); });
+}
+var reqAdminBusy = false;
+function renderPayReqAdmin(){
+  var card = $('payReqAdmin'), box = $('payReqAdminList');
+  if(!card || !box) return;
+  card.hidden = !isAdmin();
+  if(!isAdmin() || reqAdminBusy) return;
+  if(!window.FB || !window.FB.ready){
+    box.innerHTML = '<div class="empty">محتاج نت عشان تشوف طلبات الموظفين.</div>';
+    return;
+  }
+  reqAdminBusy = true;
+  window.FB.listUsers().then(function(list){
+    var others = (list || []).filter(function(u){ return u.uid !== SYNC.uid; });
+    return Promise.all(others.map(function(u){
+      return window.FB.listPayReqs(u.uid).then(function(rs){
+        return (rs || []).filter(function(r){ return r.status === 'pending'; }).map(function(r){
+          r._uid = u.uid; r._name = u.name || u.email || u.uid; return r;
+        });
+      }).catch(function(){ return []; });
+    }));
+  }).then(function(groups){
+    var all = [].concat.apply([], groups || []).sort(function(a, b){ return (b.at || 0) - (a.at || 0); });
+    if($('payReqCount')) $('payReqCount').textContent = all.length ? all.length : '';
+    if($('payReqEmpty')) $('payReqEmpty').hidden = all.length > 0;
+    box.innerHTML = '';
+    all.forEach(function(r){
+      var row = document.createElement('div');
+      row.className = 'item';
+      row.style.cssText = 'display:block;padding:11px 0;border-bottom:1px solid #eef2f7';
+      var head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px';
+      head.innerHTML = '<span style="font-weight:800;font-size:13.5px">' + (r._name || '') + '</span>'
+        + '<span style="font-size:11.5px;color:#94a3b8">' + reqWhen(r.at) + '</span>';
+      row.appendChild(head);
+      var det = document.createElement('div');
+      det.innerHTML = reqChangesHtml(r.changes);
+      row.appendChild(det);
+      var btns = document.createElement('div');
+      btns.style.cssText = 'display:flex;gap:8px;margin-top:9px';
+      var ok = document.createElement('button');
+      ok.className = 'btn primary sm'; ok.textContent = 'موافقة'; ok.style.flex = '1';
+      ok.onclick = function(){
+        ok.disabled = true; no.disabled = true;
+        window.FB.decidePayReq(r._uid, r.id, 'approved').then(function(){
+          toast('اتوافق على طلب ' + (r._name || ''));
+          renderPayReqAdmin();
+        }).catch(function(e){ ok.disabled = false; no.disabled = false; toast('الموافقة ما تمتش: ' + ((e && (e.code || e.message)) || '')); });
+      };
+      var no = document.createElement('button');
+      no.className = 'btn ghost sm'; no.textContent = 'رفض'; no.style.flex = '1'; no.style.color = '#b91c1c';
+      no.onclick = function(){
+        ok.disabled = true; no.disabled = true;
+        window.FB.decidePayReq(r._uid, r.id, 'rejected').then(function(){
+          toast('اترفض طلب ' + (r._name || ''));
+          renderPayReqAdmin();
+        }).catch(function(e){ ok.disabled = false; no.disabled = false; toast('الرفض ما تمش: ' + ((e && (e.code || e.message)) || '')); });
+      };
+      btns.appendChild(ok); btns.appendChild(no);
+      row.appendChild(btns);
+      box.appendChild(row);
+    });
+    reqAdminBusy = false;
+  }).catch(function(){
+    reqAdminBusy = false;
+    box.innerHTML = '<div class="empty">مش عارف أجيب الطلبات دلوقتي.</div>';
+  });
+}
+if($('btnPayReq')) $('btnPayReq').onclick = submitPayReq;
+if($('btnPayReqRefresh')) $('btnPayReqRefresh').onclick = refreshMyReqs;
+if($('btnPayReqAdminRefresh')) $('btnPayReqAdminRefresh').onclick = renderPayReqAdmin;
+if($('btnPayReqCancel')) $('btnPayReqCancel').onclick = function(){
+  var pend = pendingReq();
+  if(!pend || !pend.id || !window.FB) return;
+  confirmBox('تلغي الطلب؟', 'الطلب المستني هيتلغي، وبيانات المرتب هتفضل زي ما هي.', 'الغي الطلب', function(){
+    window.FB.cancelPayReq(pend.id).then(function(){
+      return window.FB.listPayReqs();
+    }).then(function(list){ S.payReqs = list || []; rawSet(); renderPayReq(); renderSettings(); toast('الطلب اتلغى'); })
+      .catch(function(e){ toast('ما اتلغاش: ' + ((e && (e.code || e.message)) || '')); });
+  });
+};
+
 /* ================= account & sync (local-first) ================= */
 var SYNC = { signed: false, uid: null, email: '', state: 'off', err: '', lastAt: 0 };
 var SYNCED = { profile: '', settings: '', place: '', days: {}, trips: {} };
 var syncTimer = null;
 
-function rawSet(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function rawSet(){ try { localStorage.setItem(bucketKey(S.owner), JSON.stringify(S)); } catch(e){} }
 function accMsg(txt){ var m = $('accMsg'); if(!m) return; m.textContent = txt || ''; m.hidden = !txt; }
 function profileOf(){
   var p = { name: S.settings.name || '', upd: S.settings.upd || 0 };
@@ -1306,7 +1551,7 @@ function placeOf(){
     winOn: (s.winOn !== false), windows: s.windows || DEF_WINDOWS, upd: s.placeUpd || 0 };
 }
 var ROLE = { name: 'guest', uid: null };
-var VIEW = { uid: null, name: '' };
+var VIEW = { uid: null, name: '', err: '' };
 var SELF = null;
 function isAdmin(){ return ROLE.name === 'admin'; }
 function inView(){ return !!VIEW.uid; }
@@ -1379,6 +1624,7 @@ function flushSync(){
 function applyRemote(data){
   if(!data || inView()) return;
   var changed = false;
+  if(Array.isArray(data.payReqs)){ S.payReqs = data.payReqs; changed = true; }
   var rp = data.profile;
   if(rp && typeof rp === 'object'){
     if((rp.upd || 0) > (profileOf().upd || 0)){
@@ -1468,18 +1714,30 @@ function authErrText(e){
   if(c.indexOf('operation-not-allowed') >= 0) return 'تسجيل الدخول بالإيميل مش مفعّل';
   return (e && (e.message || e.code)) || 'حصلت مشكلة';
 }
+/* leaving an account: keep its data under its own key, then show nothing of it on screen */
+function hardSignOut(){
+  try { if(S.owner) rawSet(); } catch(e){}
+  try { stopWatch('idle'); } catch(e){}
+  SELF = null; VIEW.uid = null; VIEW.name = '';
+  SYNC.signed = false; SYNC.uid = null; SYNC.email = ''; SYNC.err = ''; SYNC.lastAt = 0;
+  SYNCED = { profile: '', settings: '', place: '', days: {}, trips: {} };
+  S = loadBucket(null);
+  logOff = 0; payOff = 0;
+  try { setRole('guest'); } catch(e){}
+  try { syncState('off'); } catch(e){}
+  try { go('home'); } catch(e){}
+  try { renderAll(); } catch(e){}
+  try { renderAccount(); } catch(e){}
+}
 window.hdrAuth = function(user){
-  if(!user){
-    SYNC.signed = false; SYNC.uid = null; SYNC.email = '';
-    setRole('guest');
-    syncState('off'); return;
-  }
-  if(S.owner && S.owner !== user.uid && (Object.keys(S.days || {}).length || (S.trips || []).length)){
-    SYNC.signed = false; SYNC.uid = null; SYNC.email = '';
-    try { if(window.FB) window.FB.signOutUser(); } catch(e){}
-    accMsg('البيانات المحلية على التليفون دي مسجلة على حساب تاني. اعمل نسخة احتياطية أو امسح البيانات الأول، وبعدين سجّل بالحساب الجديد.');
-    syncState('off');
-    return;
+  if(!user){ hardSignOut(); return; }
+  if(S.owner !== user.uid){
+    /* switching accounts: park the previous account's data under its key and open this account's own bucket */
+    try { if(S.owner) rawSet(); } catch(e){}
+    S = loadBucket(user.uid);
+    SYNCED = { profile: '', settings: '', place: '', days: {}, trips: {} };
+    SELF = null; VIEW.uid = null; VIEW.name = '';
+    logOff = 0; payOff = 0;
   }
   SYNC.signed = true; SYNC.uid = user.uid; SYNC.email = user.email || '';
   S.owner = user.uid; rawSet();
@@ -1489,6 +1747,7 @@ window.hdrAuth = function(user){
     Promise.all([window.FB.loadAll(), window.FB.getRole()]).then(function(res){
       var data = res[0], r = res[1] || {};
       setRole(r.isAdmin ? 'admin' : 'employee', r.adminUid || '');
+      if(data && data.errors && data.errors.length){ SYNC.err = data.errors.join(' · '); syncState('err'); }
       applyRemote(data);
       flushSync();
       try { renderAll(); } catch(e){}
@@ -1518,8 +1777,9 @@ if($('btnCycleJump')) $('btnCycleJump').onclick = function(){ go('settings'); tr
 if($('btnSignIn')) $('btnSignIn').onclick = function(){ doAuth('in'); };
 if($('btnSignUp')) $('btnSignUp').onclick = function(){ doAuth('up'); };
 if($('btnSignOut')) $('btnSignOut').onclick = function(){
-  confirmBox('تسجيل الخروج؟', 'بياناتك هتفضل على التليفون، وهتترفع تاني أول ما تسجل دخول.', 'اخرج', function(){
+  confirmBox('تسجيل الخروج؟', 'بياناتك هتتقفل وتتشال من الشاشة، وتفضل محفوظة على التليفون لحسابك وترجع لما تسجل بنفس الحساب.', 'اخرج', function(){
     try { if(window.FB) window.FB.signOutUser(); } catch(e){}
+    hardSignOut();
     toast('تم تسجيل الخروج');
   });
 };
@@ -1758,7 +2018,16 @@ $('btnSavePay').onclick = function(){
     if(!el) return;
     el.addEventListener('input', function(){
       markTyping(el);
-      if(!isAdmin()) return;
+      if(!isAdmin()){
+        var vv = parseFloat(el.value);
+        if(!isFinite(vv)) vv = 0;
+        vv = Math.max(f[2], Math.min(f[3], vv));
+        if(f[4]) vv = Math.round(vv);
+        PAYEDIT[f[1]] = vv;
+        try { renderHourlyBox(); } catch(e){}
+        try { renderPayReq(); } catch(e){}
+        return;
+      }
       var v = parseFloat(el.value);
       if(!isFinite(v)) v = 0;
       v = Math.max(f[2], Math.min(f[3], v));
@@ -1771,6 +2040,12 @@ $('btnSavePay').onclick = function(){
     });
     el.addEventListener('blur', function(){
       TYPING.el = null; clearEdit(el);
+      if(!isAdmin()){
+        /* keep what the employee typed until he sends it or clears it */
+        var sv = PAYEDIT[f[1]];
+        if(sv !== undefined) el.value = sv ? sv : '';
+        return;
+      }
       var v = S.settings.pay[f[1]];
       el.value = v ? v : '';
     });
@@ -1862,13 +2137,33 @@ function applyRole(){
   var chip = $('roleChip');
   if(chip) chip.textContent = ROLE.name === 'admin' ? 'مدير · ' : (emp ? 'موظف · ' : '');
   var note = $('empNote'); if(note) note.hidden = !emp;
-  ['setStartDay','setEndDay','setMonthly','setMeal','setSite','setTripRate','setStdHours','setBreakMin','setDaysMonth','setHourly','accName'].forEach(function(id){
-    var n = $(id); if(n) n.readOnly = emp;
+  var admin = isAdmin();
+  ['setStartDay','setEndDay'].forEach(function(id){
+    var n = $(id);
+    if(!n) return;
+    n.readOnly = !admin;
+    n.disabled = !admin;
   });
+  /* المرتب: المدير بيعدل ويحفظ مباشرة، والموظف بيعدل ويبعت طلب للموافقة */
+  ['setMonthly','setMeal','setSite','setTripRate','setStdHours','setBreakMin','setDaysMonth','setHourly'].forEach(function(id){
+    var n = $(id);
+    if(!n) return;
+    n.readOnly = false;
+    n.disabled = false;
+  });
+  if($('accName')) $('accName').readOnly = emp;
+  if($('payEmpNote')) $('payEmpNote').hidden = admin || !emp;
+  if($('btnPayReq')) $('btnPayReq').hidden = admin;
+  if($('payReqCard')) $('payReqCard').hidden = admin || !SYNC.signed;
+  if($('payReqAdmin')) $('payReqAdmin').hidden = !admin;
   var vb = $('viewBanner');
   if(vb){
     vb.hidden = !inView();
     if(inView() && $('viewName')) $('viewName').textContent = VIEW.name || VIEW.uid;
+    if($('viewWarn')){
+      $('viewWarn').hidden = !inView() || !VIEW.err;
+      $('viewWarn').textContent = VIEW.err ? ('ناقص: ' + VIEW.err) : '';
+    }
   }
   var ec = $('empCard'); if(ec) ec.hidden = !isAdmin();
 }
@@ -1911,14 +2206,23 @@ function enterView(uid, name){
   if(!window.FB || !window.FB.ready){ toast('محتاج نت عشان تفتح بيانات موظف'); return; }
   toast('بيفتح بيانات ' + (name || ''));
   window.FB.loadUser(uid).then(function(d){
-    if(!d) return;
+    if(!d){ toast('مفيش بيانات رجعت من السيرفر'); return; }
     if(!inView()) SELF = { days: S.days, trips: S.trips, settings: S.settings };
     VIEW.uid = uid;
     VIEW.name = (d.profile && d.profile.name) || name || uid;
+    VIEW.err = (d.errors && d.errors.length) ? d.errors.join(' · ') : '';
     S.days = d.days || {};
     S.trips = d.trips || [];
     var st = JSON.parse(JSON.stringify(DEF.settings));
     if(d.settings) st = Object.assign(st, d.settings);
+    if(d.place){
+      if(d.place.work !== undefined) st.work = d.place.work;
+      if(d.place.radius) st.radius = d.place.radius;
+      if(d.place.departDist) st.departDist = d.place.departDist;
+      if(d.place.winOn !== undefined) st.winOn = !!d.place.winOn;
+      if(d.place.windows !== undefined) st.windows = d.place.windows;
+      st.placeUpd = d.place.upd || 0;
+    }
     if(d.profile && d.profile.name) st.name = d.profile.name;
     if(d.profile && d.profile.upd) st.upd = d.profile.upd;
     S.settings = st;
@@ -1926,11 +2230,16 @@ function enterView(uid, name){
     Object.keys(S.days).forEach(function(k){ SYNCED.days[k] = JSON.stringify(S.days[k]); });
     (S.trips || []).forEach(function(t){ SYNCED.trips[t.id] = JSON.stringify(t); });
     logOff = 0; payOff = 0;
-    applyRole(); renderAll(); toast('بتعدل حساب ' + VIEW.name);
-  }).catch(function(e){ toast('مش قادر أفتح بيانات الموظف'); });
+    applyRole(); renderAll();
+    try { go('log'); } catch(e){}
+    toast(VIEW.err ? ('فتحت شيت ' + VIEW.name + ' — فيه حاجة ماجتش') : ('بتعدل حساب ' + VIEW.name));
+  }).catch(function(e){
+    toast('مش قادر أفتح بيانات الموظف: ' + ((e && (e.code || e.message)) || 'خطأ'));
+  });
 }
 function exitView(){
   if(!inView()) return;
+  VIEW.err = '';
   if(SELF){ S.days = SELF.days; S.trips = SELF.trips; S.settings = SELF.settings; }
   SELF = null; VIEW.uid = null; VIEW.name = '';
   SYNCED = { profile: '', settings: '', place: '', days: {}, trips: {} };
@@ -2169,22 +2478,35 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
     const placeRef = (u) => fs.doc(db, 'users', who(u), 'settings', 'place');
     const dayRef = (k, u) => fs.doc(db, 'users', who(u), 'days', k);
     const tripRef = (id, u) => fs.doc(db, 'users', who(u), 'trips', id);
+    const errCode = (e) => (e && (e.code || e.message)) || 'خطأ';
     async function readUser(u) {
       if (!db) return null;
-      const pSnap = await fs.getDoc(userRef(u));
+      const errors = [];
+      let pSnap = null;
+      try { pSnap = await fs.getDoc(userRef(u)); } catch (e) { errors.push('الملف ' + errCode(e)); }
       let sSnap = null;
-      try { sSnap = await fs.getDoc(setRef(u)); } catch (e) { sSnap = null; }
-      const dSnap = await fs.getDocs(fs.collection(db, 'users', who(u), 'days'));
-      const tSnap = await fs.getDocs(fs.collection(db, 'users', who(u), 'trips'));
-      const days = {}; dSnap.forEach(d => { days[d.id] = d.data(); });
-      const trips = {}; tSnap.forEach(d => { trips[d.id] = d.data(); });
+      try { sSnap = await fs.getDoc(setRef(u)); } catch (e) { errors.push('إعدادات المرتب ' + errCode(e)); }
+      let payReqs = [];
+      try {
+        const qSnap = await fs.getDocs(fs.query(fs.collection(db, 'users', who(u), 'payRequests'), fs.orderBy('at', 'desc'), fs.limit(30)));
+        qSnap.forEach(d => { const v = d.data() || {}; v.id = d.id; payReqs.push(v); });
+      } catch (e) { errors.push('طلبات التعديل ' + errCode(e)); }
+      const days = {}, trips = {};
+      try {
+        const dSnap = await fs.getDocs(fs.collection(db, 'users', who(u), 'days'));
+        dSnap.forEach(d => { days[d.id] = d.data(); });
+      } catch (e) { errors.push('الأيام ' + errCode(e)); }
+      try {
+        const tSnap = await fs.getDocs(fs.collection(db, 'users', who(u), 'trips'));
+        tSnap.forEach(d => { trips[d.id] = d.data(); });
+      } catch (e) { errors.push('الرحلات ' + errCode(e)); }
       let plSnap = null;
-      try { plSnap = await fs.getDoc(placeRef(u)); } catch (e) { plSnap = null; }
+      try { plSnap = await fs.getDoc(placeRef(u)); } catch (e) { errors.push('مكان الشغل ' + errCode(e)); }
       return {
-        profile: pSnap.exists() ? pSnap.data() : null,
+        profile: pSnap && pSnap.exists() ? pSnap.data() : null,
         settings: sSnap && sSnap.exists() ? sSnap.data() : null,
         place: plSnap && plSnap.exists() ? plSnap.data() : null,
-        days: days, trips: trips
+        days: days, trips: trips, payReqs: payReqs, errors: errors
       };
     }
     window.FB = {
@@ -2223,6 +2545,38 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
         const out = [];
         snap.forEach(d => { const v = d.data() || {}; out.push({ uid: d.id, name: v.name || '', role: v.role || '', email: v.email || '' }); });
         return out;
+      },
+      async listPayReqs(u) {
+        if (!db || !who(u)) return [];
+        const q = fs.query(fs.collection(db, 'users', who(u), 'payRequests'), fs.orderBy('at', 'desc'), fs.limit(30));
+        const snap = await fs.getDocs(q);
+        const out = [];
+        snap.forEach(d => { const v = d.data() || {}; v.id = d.id; out.push(v); });
+        return out;
+      },
+      createPayReq(rec) {
+        if (!db || !uid) return Promise.reject(new Error('no-auth'));
+        return fs.addDoc(fs.collection(db, 'users', uid, 'payRequests'), rec);
+      },
+      cancelPayReq(rid) {
+        if (!db || !uid) return Promise.reject(new Error('no-auth'));
+        return fs.updateDoc(fs.doc(db, 'users', uid, 'payRequests', rid), { status: 'cancelled', decidedAt: Date.now() });
+      },
+      /* admin: apply the new pay numbers to the employee, then mark the request decided */
+      async decidePayReq(u, rid, status, note) {
+        if (!db || !uid) throw new Error('no-auth');
+        const reqRef = fs.doc(db, 'users', u, 'payRequests', rid);
+        if (status === 'approved') {
+          const snap = await fs.getDoc(reqRef);
+          const rec = snap.exists() ? snap.data() : null;
+          if (!rec) throw new Error('request-not-found');
+          const ss = await fs.getDoc(setRef(u));
+          const cur = ss.exists() ? (ss.data() || {}) : {};
+          const pay = Object.assign({}, cur.pay || {});
+          Object.keys(rec.changes || {}).forEach(k => { pay[k] = (rec.changes[k] || {}).to; });
+          await fs.setDoc(setRef(u), { pay: pay, upd: Date.now() }, { merge: true });
+        }
+        await fs.updateDoc(reqRef, { status: status, decidedAt: Date.now(), decidedBy: uid, note: note || '' });
       },
       putProfile: (p, u) => fs.setDoc(userRef(u), p, { merge: true }),
       putSettings: (s2, u) => fs.setDoc(setRef(u), s2),
