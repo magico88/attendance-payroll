@@ -556,7 +556,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.9</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.0</div>
   </section>
 </div>
 </div>
@@ -809,8 +809,16 @@ function fmtTime(iso){
 function hoursOf(day){
   if(!day || !day.in) return 0;
   var a = new Date(day.in).getTime(), b = day.out ? new Date(day.out).getTime() : Date.now();
-  if(b < a) b = a;
+  if(b < a) b += 86400000;   /* departure after midnight counts on the next day */
   return (b - a) / 3600000;
+}
+/* departure on a later calendar day (after midnight / 24h shift) */
+function isNextDay(d){
+  if(!d || !d.in || !d.out) return false;
+  if(d.outNextDay) return true;
+  var a = new Date(d.in), b = new Date(d.out);
+  if(b.getTime() < a.getTime()) return true;
+  return b.getFullYear() !== a.getFullYear() || b.getMonth() !== a.getMonth() || b.getDate() !== a.getDate();
 }
 function fmtHM(h){
   var mins = Math.round((h || 0) * 60);
@@ -1335,7 +1343,7 @@ function renderLog(){
     var inCell = isLeave ? '<span class="tm leave">إجازة</span>'
       : (d.in ? ('<span class="tm">' + fmtTime(d.in) + '</span>') : '<span class="tm">—</span>');
     var outCell = isLeave ? '<span class="tm">—</span>'
-      : (d.out ? ('<span class="tm">' + fmtTime(d.out) + '</span>' + (d.outNextDay ? '<span class="nextd">+يوم</span>' : ''))
+      : (d.out ? ('<span class="tm">' + fmtTime(d.out) + '</span>' + (isNextDay(d) ? '<span class="nextd">+يوم</span>' : ''))
                : '<span class="tm open">لسه في الشغل</span>');
     var srcCell = isLeave ? '' : (d.in || d.out ? (srcIcon(d.inAuto, d.inFix) + (d.out && (!!d.outAuto !== !!d.inAuto) ? srcIcon(d.outAuto, d.outFix) : '')) : '');
     var durCell = isLeave ? '<span class="dur" style="color:#cbd5e1">—</span>'
@@ -2602,17 +2610,20 @@ function attendanceRows(){
   var head = ['التاريخ','اليوم','الحضور','حضور (المصدر)','الانصراف','انصراف (المصدر)','المدة (ساعة)','لوكيشن الحضور','لوكيشن الانصراف'];
   if(showEdit) head.push('التعديل');
   rows.push(head);
+  var bodyRows = [];
   st.rows.slice().sort(function(a, b){ return a.key < b.key ? -1 : 1; }).forEach(function(r){
     var d = r.day;
-    rows.push([r.key, AR_DAYS[new Date(r.key + 'T12:00:00').getDay()], hhmmOf(d.in), srcLabel(d.inAuto),
-      d.out ? (hhmmOf(d.out) + (d.outNextDay ? ' (+يوم)' : '')) : 'لسه مفتوح', d.out ? srcLabel(d.outAuto) : '', (Math.round(r.hours * 100) / 100).toFixed(2),
+    bodyRows.push([r.key, AR_DAYS[new Date(r.key + 'T12:00:00').getDay()], hhmmOf(d.in), srcLabel(d.inAuto),
+      d.out ? (hhmmOf(d.out) + (isNextDay(d) ? ' (+يوم)' : '')) : 'لسه مفتوح', d.out ? srcLabel(d.outAuto) : '', (Math.round(r.hours * 100) / 100).toFixed(2),
       d.inFix ? mapsUrl(d.inFix) : '', d.outFix ? mapsUrl(d.outFix) : ''].concat(showEdit ? [
       d.manual ? ('معدّل' + (editedText(d) ? ' — ' + editedText(d) : '')) : ''] : []));
   });
   daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && S.days[k].leave && !S.days[k].in; }).sort().forEach(function(k){
-    rows.push([k, AR_DAYS[new Date(k + 'T12:00:00').getDay()], '', 'إجازة', '', 'إجازة', '', '', ''].concat(showEdit ? [
+    bodyRows.push([k, AR_DAYS[new Date(k + 'T12:00:00').getDay()], '', 'إجازة', '', 'إجازة', '', '', ''].concat(showEdit ? [
       S.days[k].manual ? ('معدّل' + (editedText(S.days[k]) ? ' — ' + editedText(S.days[k]) : '')) : ''] : []));
   });
+  bodyRows.sort(function(a, b){ return String(a[0]) < String(b[0]) ? -1 : 1; });
+  bodyRows.forEach(function(row){ rows.push(row); });
   var locN = 0, manN = 0;
   st.rows.forEach(function(r){ if(r.day.inAuto) locN++; else manN++; });
   rows.push([]);
@@ -2637,12 +2648,12 @@ function printAttendance(){
   st.rows.forEach(function(r){
     var d = r.day;
     var note = '';
-    if(d.outNextDay) note = 'انصراف بعد منتصف الليل';
+    if(isNextDay(d)) note = 'انصراف بعد منتصف الليل';
     if(d.manual && d.inFix) note = 'تعديل حضور';
     if(d.manual && d.outFix) note = 'تعديل انصراف';
     rows.push({ key: r.key, cells: [
       fmtTime(d.in),
-      d.out ? (fmtTime(d.out) + (d.outNextDay ? ' (+يوم)' : '')) : 'لسه مفتوح',
+      d.out ? (fmtTime(d.out) + (isNextDay(d) ? ' (+يوم)' : '')) : 'لسه مفتوح',
       fmtHM(r.hours),
       r.ot > 0 ? ('+' + fmtHM(r.ot)) : '—',
       srcLabel(d.inAuto) + (d.out && (!!d.outAuto !== !!d.inAuto) ? ' / ' + srcLabel(d.outAuto) : ''),
@@ -2814,8 +2825,8 @@ document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 /* ================= auto update ================= */
-var CURVER = '3.9';
-var BUILD = '20261213T155256';
+var CURVER = '4.0';
+var BUILD = '20261213T160158';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
