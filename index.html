@@ -338,6 +338,10 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div class="m" id="logMonth">—</div>
         <button id="logNext" aria-label="الشهر التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       </div>
+      <div id="archBox" hidden style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 2px">
+        <span style="font-size:12px;color:#64748b">سجل الشهور القديمة:</span>
+        <span id="archChips" style="display:flex;flex-wrap:wrap;gap:8px"></span>
+      </div>
       <div class="stat three">
         <div class="s"><div class="k">أيام الحضور</div><div class="v" id="logDays">0</div></div>
         <div class="s"><div class="k">إجمالي الساعات</div><div class="v" id="logHours">0<small>س</small></div></div>
@@ -543,7 +547,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.2</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.3</div>
   </section>
 </div>
 </div>
@@ -1247,6 +1251,51 @@ function renderHome(){
     $('btnCloseOpen').onclick = function(){ openEditor(k); };
   }
 }
+function archMonths(){
+  /* الشهور اللي خلصت وفيها أي سجل — الأرشيف. الشهر الحالي مش بيتلمس */
+  var out = [];
+  for(var off = -1; off >= -24; off--){
+    var p = periodFor(off);
+    var keys = daysBetween(p.start, p.end).filter(function(k){ return !!S.days[k]; });
+    var tr = (S.trips || []).filter(function(t){ return t && t.date >= p.start && t.date <= p.end; });
+    if(keys.length || tr.length) out.push({ p: p, keys: keys, trips: tr, label: periodLabel(p) });
+  }
+  return out;
+}
+function deleteMonth(p){
+  /* مسح شهر قديم بفعل صريح — بيتشال من الجهاز والسيرفر، والشهر الحالي ممنوع */
+  if(periodFor(0).start <= p.start){ toast('الشهر الحالي مايتسمحش'); return; }
+  var n = 0;
+  daysBetween(p.start, p.end).forEach(function(k){ if(S.days[k]){ delete S.days[k]; n++; } });
+  var before = (S.trips || []).length;
+  S.trips = (S.trips || []).filter(function(t){ return !(t && t.date >= p.start && t.date <= p.end); });
+  n += (before - S.trips.length);
+  save(); renderAll();
+  toast('اتمسح ' + fmtNum(n) + ' سجل من ' + periodLabel(p));
+}
+function renderArch(){
+  var box = $('archBox'), chips = $('archChips');
+  if(!box || !chips) return;
+  var ms = archMonths();
+  box.hidden = ms.length === 0;
+  chips.innerHTML = '';
+  ms.forEach(function(m){
+    var chip = document.createElement('span');
+    chip.style.cssText = 'display:inline-flex;align-items:center;gap:6px;border:1px solid #e2e8f0;border-radius:999px;padding:5px 10px;font-size:12px;background:#f8fafc';
+    var t = document.createElement('span');
+    t.textContent = m.label + ' · ' + fmtNum(m.keys.length) + ' يوم';
+    var b = document.createElement('button');
+    b.textContent = 'مسح';
+    b.setAttribute('aria-label', 'مسح شهر ' + m.label);
+    b.style.cssText = 'border:0;background:#fee2e2;color:#b91c1c;border-radius:999px;padding:3px 9px;font-size:12px;font-family:inherit';
+    b.onclick = function(){
+      var per = m.p;
+      confirmBox('تمسح شهر ' + m.label + '؟', 'هيتشال ' + fmtNum(m.keys.length) + ' يوم و' + fmtNum(m.trips.length) + ' مشوار من السجل نهائي (من التليفون والسيرفر). مش هينفع ترجعهم.', 'امسح الشهر', function(){ deleteMonth(per); });
+    };
+    chip.appendChild(t); chip.appendChild(b);
+    chips.appendChild(chip);
+  });
+}
 function renderLog(){
   var p = periodFor(logOff);
   $('logMonth').textContent = periodLabel(p);
@@ -1287,6 +1336,7 @@ function renderLog(){
     box.appendChild(row);
   });
   $('logNext').disabled = (periodFor(logOff + 1).start > today());
+  renderArch();
 }
 function renderPay(){
   var p = periodFor(payOff), pay = S.settings.pay;
