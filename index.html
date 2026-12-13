@@ -179,8 +179,8 @@ nav.tabs{flex:0 0 auto;z-index:30;background:rgba(255,255,255,.98);backdrop-filt
   #printArea .muted{color:#475569;font-size:11px}
 }
 body.role-employee [data-admin-only]{display:none!important}
-.edtag{margin-top:5px;display:inline-block;font-size:10.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:8px;padding:2px 7px;line-height:1.5}
-.edtag em{font-style:normal;font-weight:600;color:#a16207;margin-right:4px;font-size:10px}
+.edtag{margin-top:6px;display:inline-block;max-width:100%;font-size:10.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:8px;padding:3px 8px;line-height:1.6;white-space:normal;word-break:break-word}
+.edtag em{font-style:normal;font-weight:600;color:#a16207;margin-right:5px;font-size:10px}
 body.role-employee input[readonly]{background:#f1f5f9;color:#475569}
 h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;letter-spacing:.2px}
 
@@ -510,7 +510,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.5</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.6</div>
   </section>
 </div>
 </div>
@@ -1210,9 +1210,8 @@ function renderLog(){
          '<span class="row"><span class="lbl">إلى</span>' + (d.out ? ('<span>' + fmtTime(d.out) + '</span>' + srcIcon(d.outAuto, d.outFix)) : '<span class="open">لسه في الشغل</span>') + '</span>');
     row.innerHTML =
       '<div class="d"><div class="n">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div><div class="w">' + AR_DAYS[dd.getDay()] + '</div></div>' +
-      '<div class="t">' + times + '</div>' +
+      '<div class="t">' + times + (d.manual ? '<div class="edtag" title="اتعدل بالإيد">معدّل' + (editedText(d) ? '<em>' + editedText(d) + '</em>' : '') + '</div>' : '') + '</div>' +
       '<div class="h' + (d.out || d.leave ? '' : ' open') + '">' + ((d.leave && !d.in) ? '—' : fmtDur(hoursOf(d))) + '</div>' +
-      (d.manual ? '<div class="edtag" title="اتعدل بالإيد">معدّل' + (editedText(d) ? '<em>' + editedText(d) + '</em>' : '') + '</div>' : '') +
       '<button class="edit" aria-label="تعديل"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>';
     row.querySelector('.edit').onclick = function(){ openEditor(k); };
     box.appendChild(row);
