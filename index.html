@@ -354,8 +354,10 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       <div style="margin-top:14px"><label class="f">أيام الأسبوع اللي بتشتغل فيها</label><div class="days" id="weekDays"></div></div>
       <div class="row2" style="margin-top:14px">
         <div><label class="f">ساعات العمل في اليوم</label><input class="f" id="setStdHours" type="number" inputmode="decimal" min="1" max="24" step="0.5" placeholder="8"></div>
-        <div><label class="f">أيام العمل في الشهر (لسعر الساعة)</label><input class="f" id="setDaysMonth" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="26"></div>
+        <div><label class="f">الراحة (دقيقة)</label><input class="f" id="setBreakMin" type="number" inputmode="numeric" min="0" max="240" step="15" placeholder="60"></div>
       </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6">الراحة بتتخصم من ساعات اليوم فمش بتدخل في الحساب، والساعات الإضافية بتبدأ بعد ما الراحة تخلص. حط 0 لو مفيش راحة.</div>
+      <div style="margin-top:12px"><label class="f">أيام العمل في الشهر (لسعر الساعة)</label><input class="f" id="setDaysMonth" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="26"></div>
       <div style="margin-top:14px" data-admin-only><label class="f">الساعة الإضافية بتتحسب كام</label>
         <div class="seg" id="otSeg">
           <button type="button" data-ot="1">ساعة بساعة</button>
@@ -422,7 +424,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.3</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.4</div>
   </section>
 </div>
 </div>
@@ -507,7 +509,7 @@ var KEY = 'hdr.attendance.v1';
 var DEF = {
   settings: { name: '', upd: 0, placeUpd: 0, work: null, radius: 150, departDist: 1000, notify: true, period: null, cycle: null,
     pay: { monthly: 0, mealPerDay: 0, sitePerDay: 0, tripRate: 0, weekdays: [0,1,2,3,4],
-      stdHours: 8, daysPerMonth: 26, otMult: 1.5, hourly: 0 } },
+      stdHours: 8, daysPerMonth: 26, otMult: 1.5, hourly: 0, breakMin: 60 } },
   days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home', owner: null
 };
 var S = load();
@@ -796,7 +798,8 @@ function periodStats(p){
   var keys = daysBetween(p.start, p.end), pay = S.settings.pay;
   var days = 0, totalH = 0, expected = 0, rows = [];
   var std = (pay.stdHours > 0) ? pay.stdHours : 0;
-  var otHours = 0, otDays = 0;
+  var breakH = (pay.breakMin > 0) ? (pay.breakMin / 60) : 0;
+  var otHours = 0, otDays = 0, totalNet = 0, breakTotal = 0;
   var nowMs = Date.now();
   keys.forEach(function(k){
     var d = S.days[k];
@@ -807,9 +810,12 @@ function periodStats(p){
     if(d && d.in){
       var h = hoursOf(d);
       days++; totalH += h;
-      var ot = std > 0 ? Math.max(0, h - std) : 0;
+      var brk = Math.min(breakH, h);
+      var net = Math.max(0, h - brk);
+      breakTotal += brk; totalNet += net;
+      var ot = std > 0 ? Math.max(0, net - std) : 0;
       if(ot > 0){ otDays++; otHours += ot; }
-      rows.push({ key: k, day: d, hours: h, ot: ot, open: !d.out });
+      rows.push({ key: k, day: d, hours: h, net: net, brk: brk, ot: ot, open: !d.out });
     }
   });
   var meal = days * (pay.mealPerDay || 0);
@@ -829,6 +835,7 @@ function periodStats(p){
     base: base, meal: meal, site: site, travel: travel, net: net, rows: rows,
     trips: trips, full: full, half: half, units: units, period: p,
     otHours: otHours, otDays: otDays, otMult: otMult, overtime: overtime,
+    totalNet: totalNet, breakTotal: breakTotal, breakH: breakH, breakMin: (pay.breakMin || 0),
     hourly: hr.rate, hourlyAuto: hr.auto, hourlyManual: hr.manual, hourlyDays: hr.days, hourlyStd: hr.std,
     travelUnset: !(pay.tripRate > 0),
     configured: (base > 0 || meal > 0 || site > 0 || pay.tripRate > 0 || pay.stdHours > 0) };
@@ -980,6 +987,9 @@ function renderPay(){
   if(st.hourly > 0){
     rows.push(['سعر الساعة' + (st.hourlyManual ? ' · يدوي' : ' · ' + fmtNum(pay.monthly, 0) + ' ÷ ' + fmtNum(st.hourlyDays, 0) + ' ÷ ' + fmtNum(st.hourlyStd, st.hourlyStd % 1 ? 1 : 0)), fmtNum(st.hourly, 2) + ' ' + cur()]);
   }
+  if(st.breakH > 0 && st.days > 0){
+    rows.push(['ساعات بعد الراحة · ' + st.days + ' يوم × ' + fmtNum(st.breakMin, 0) + ' دقيقة', fmtNum(st.totalNet, 1) + ' ساعة']);
+  }
   if(st.hourly > 0 && st.otHours > 0){
     rows.push(['ساعات إضافية · ' + fmtNum(st.otHours, 1) + ' ساعة × ' + fmtNum(st.hourly, 2) + ' × ' + fmtNum(st.otMult, 1), fmtNum(st.overtime, st.overtime % 1 ? 2 : 0) + ' ' + cur()]);
   } else if(st.hourly > 0){
@@ -1060,7 +1070,8 @@ function renderHourlyBox(){
   } else {
     txt = 'اكتب المرتب الشهري وساعات العمل في اليوم، وسعر الساعة هيظهر هنا لوحده.';
   }
-  txt += '<br>الساعات الإضافية = الساعات اللي بعد ' + fmtNum(hr.std, hr.std % 1 ? 1 : 0) + ' ساعة في اليوم × سعر الساعة × ' + fmtNum(pay.otMult || 1, 1) + '.';
+  var brkMin = pay.breakMin > 0 ? pay.breakMin : 0;
+  txt += '<br>الساعات الإضافية = الساعات اللي بعد ' + fmtNum(hr.std, hr.std % 1 ? 1 : 0) + ' ساعة في اليوم' + (brkMin > 0 ? ' + راحة ' + fmtNum(brkMin, 0) + ' دقيقة' : '') + ' × سعر الساعة × ' + fmtNum(pay.otMult || 1, 1) + '.';
   box.innerHTML = txt;
 }
 function renderSettings(){
@@ -1078,6 +1089,7 @@ function renderSettings(){
   setField('setSite', p.sitePerDay || '');
   setField('setTripRate', p.tripRate || '');
   setField('setStdHours', p.stdHours || '');
+  setField('setBreakMin', (p.breakMin === 0 || p.breakMin) ? p.breakMin : '');
   setField('setDaysMonth', p.daysPerMonth || '');
   setField('setHourly', p.hourly || '');
   renderOtSeg(); renderHourlyBox();
@@ -1509,6 +1521,7 @@ $('btnSavePay').onclick = function(){
     ['setSite', 'sitePerDay', 0, 1000000, false],
     ['setTripRate', 'tripRate', 0, 1000000, false],
     ['setStdHours', 'stdHours', 0, 24, false],
+    ['setBreakMin', 'breakMin', 0, 240, true],
     ['setDaysMonth', 'daysPerMonth', 0, 31, true],
     ['setHourly', 'hourly', 0, 1000000, false]
   ];
@@ -1598,7 +1611,7 @@ function applyRole(){
   var chip = $('roleChip');
   if(chip) chip.textContent = ROLE.name === 'admin' ? 'مدير · ' : (emp ? 'موظف · ' : '');
   var note = $('empNote'); if(note) note.hidden = !emp;
-  ['setStartDay','setEndDay','setMonthly','setMeal','setSite','setTripRate','setStdHours','setDaysMonth','setHourly','accName'].forEach(function(id){
+  ['setStartDay','setEndDay','setMonthly','setMeal','setSite','setTripRate','setStdHours','setBreakMin','setDaysMonth','setHourly','accName'].forEach(function(id){
     var n = $(id); if(n) n.readOnly = emp;
   });
   var vb = $('viewBanner');
@@ -1740,6 +1753,8 @@ function salaryRows(){
   rows.push(['بدل طبيعة موقع', st.site, st.days + ' يوم × ' + (pay.sitePerDay || 0)]);
   rows.push(['بدل سفر', st.travel, st.full + ' كاملة + ' + st.half + ' نصف × ' + (pay.tripRate || 0)]);
   rows.push(['سعر الساعة', Math.round(st.hourly * 100) / 100, st.hourlyManual ? 'محدد يدوي' : (pay.monthly || 0) + ' ÷ ' + st.hourlyDays + ' ÷ ' + st.hourlyStd]);
+  rows.push(['ساعات الراحة المخصومة', (Math.round(st.breakTotal * 100) / 100).toFixed(2), st.days + ' يوم × ' + (st.breakMin || 0) + ' دقيقة']);
+  rows.push(['ساعات بعد الراحة', (Math.round(st.totalNet * 100) / 100).toFixed(2), '']);
   rows.push(['ساعات إضافية', Math.round(st.overtime * 100) / 100, (Math.round(st.otHours * 100) / 100) + ' ساعة × ' + (Math.round(st.hourly * 100) / 100) + ' × ' + st.otMult]);
   rows.push(['الصافي', Math.round(st.net * 100) / 100, '']);
   rows.push([]);
@@ -1751,6 +1766,8 @@ function salaryRows(){
   rows.push(['إجمالي الساعات', (Math.round(st.totalH * 100) / 100).toFixed(2)]);
   rows.push(['ساعات العمل في اليوم', st.hourlyStd]);
   rows.push(['ساعات إضافية', (Math.round(st.otHours * 100) / 100).toFixed(2)]);
+  rows.push(['الراحة اليومية (دقيقة)', st.breakMin || 0]);
+  rows.push(['ساعات بعد الراحة', (Math.round(st.totalNet * 100) / 100).toFixed(2)]);
   rows.push(['سعر الساعة', Math.round(st.hourly * 100) / 100]);
   rows.push(['معامل الساعة الإضافية', st.otMult]);
   rows.push(['الفترة', p.start + ' إلى ' + p.end]);
@@ -1776,6 +1793,7 @@ function printSalary(){
     money('بدل وجبة', st.meal, st.days + ' يوم × ' + fmtNum(pay.mealPerDay || 0)) +
     money('بدل طبيعة موقع', st.site, st.days + ' يوم × ' + fmtNum(pay.sitePerDay || 0)) +
     money('بدل سفر', st.travel, st.full + ' كاملة + ' + st.half + ' نصف × ' + fmtNum(pay.tripRate || 0)) +
+    '<tr><td>ساعات بعد الراحة</td><td>' + fmtNum(st.totalNet, 1) + ' ساعة</td><td>' + st.days + ' يوم × ' + fmtNum(st.breakMin || 0) + ' دقيقة راحة</td></tr>' +
     money('ساعات إضافية', st.overtime, fmtNum(st.otHours, 2) + ' ساعة × ' + fmtNum(st.hourly, 2) + ' × ' + fmtNum(st.otMult, 1)) +
     '<tr><td><b>الصافي</b></td><td><b>' + fmtNum(st.net) + ' ' + cur() + '</b></td><td></td></tr></table>';
   if(st.trips.length){
