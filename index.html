@@ -525,7 +525,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
     <div class="card" id="accCard">
       <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg></span>الحساب<span class="sp"><span id="roleChip"></span> <span id="accChip">مش مسجل</span></span></div>
       <div id="noAdminNote" hidden style="font-size:12.5px;color:#92400e;background:#fef3c7;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.6">المدير لسه ما اتعينش. لحد ما يتعين، الإعدادات (المرتب، مكان الشغل، شهر العمل) مقفولة للكل، وتسجيل الحضور والانصراف شغال عادي.</div>
-      <div id="empNote" hidden style="font-size:12.5px;color:#92400e;background:#fef3c7;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.6">إنت مسجل كموظف: بتسجل حضورك وانصرافك وتشوف شيتك، أما إعدادات المرتب ومكان الشغل وشهر العمل وتعديل الأيام فبتتظبط من حساب المدير.</div>
+      <div id="empNote" hidden style="font-size:12.5px;color:#92400e;background:#fef3c7;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.6">إنت مسجل كموظف: بتسجل حضورك وانصرافك، وتقدر تعدّل أيامك، وتشوف شيتك ومرتبك. تغيير المرتب أو مكان الشغل أو شهر العمل بيتبعت كطلب موافقة.</div>
       <div id="accOut">
         <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.6">سجّل بحسابك، والأيام والرحلات وإعدادات المرتب بتتحفظ في حسابك وتفتح زي ما هي على أي تليفون.</p>
         <div><label class="f">الاسم</label><input class="f" id="accName" type="text" placeholder="اسمك"></div>
@@ -556,7 +556,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.0</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.1</div>
   </section>
 </div>
 </div>
@@ -2825,8 +2825,8 @@ document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 /* ================= auto update ================= */
-var CURVER = '4.0';
-var BUILD = '20261213T160158';
+var CURVER = '4.1';
+var BUILD = '20261213T162030';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
