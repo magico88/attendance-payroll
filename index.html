@@ -422,7 +422,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.2</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.3</div>
   </section>
 </div>
 </div>
@@ -555,6 +555,18 @@ function isoOf(dateKeyStr, hhmm){
   return d.toISOString();
 }
 function hhmmOf(iso){ if(!iso) return ''; var d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+/* a field the user is typing in must never be overwritten by a re-render */
+var TYPING = { el: null, until: 0 };
+function markTyping(el){ TYPING.el = el; TYPING.until = Date.now() + 5000; }
+function fieldBusy(el){
+  if(!el) return false;
+  if(document.activeElement === el) return true;
+  return (TYPING.el === el && Date.now() < TYPING.until);
+}
+function setField(id, val){
+  var el = $(id);
+  if(el && !fieldBusy(el)) el.value = val;
+}
 function fmtTime(iso){
   if(!iso) return '—';
   var d = new Date(iso), h = d.getHours(), m = d.getMinutes();
@@ -627,7 +639,12 @@ function onFix(pos){
   S.fix = { lat: pos.coords.latitude, lon: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0), ts: Date.now() };
   save();
   evaluate();
-  renderAll();
+  renderLive();
+}
+/* what a GPS tick is allowed to touch: the status pill and the home screen only */
+function renderLive(){
+  try { renderTop(); } catch(e){}
+  try { renderHome(); } catch(e){}
 }
 function distanceNow(){
   var w = S.settings.work, f = S.fix;
@@ -696,7 +713,7 @@ function checkOut(manual, timeStr){
 function renderSheet(){
   var bg = $('sheetBg');
   if(S.pending && !(S.days[today()] && S.days[today()].out)){
-    $('sheetOut').value = hhmmOf(S.pending.at);
+    setField('sheetOut', hhmmOf(S.pending.at));
     $('sheetDist').value = fmtNum(Math.round(S.pending.dist || distanceNow() || 0)) + ' متر';
     bg.classList.add('show');
   } else {
@@ -1054,19 +1071,19 @@ function renderSettings(){
     $('setWorkName').textContent = s.work.label || 'مكان الشغل';
     $('setWorkCoords').textContent = s.work.lat.toFixed(5) + ' , ' + s.work.lon.toFixed(5);
   }
-  if(document.activeElement !== $('setRadius')) $('setRadius').value = s.radius;
-  if(document.activeElement !== $('setDepart')) $('setDepart').value = s.departDist;
-  if(document.activeElement !== $('setMonthly')) $('setMonthly').value = p.monthly || '';
-  if(document.activeElement !== $('setMeal')) $('setMeal').value = p.mealPerDay || '';
-  if(document.activeElement !== $('setSite')) $('setSite').value = p.sitePerDay || '';
-  if(document.activeElement !== $('setTripRate')) $('setTripRate').value = p.tripRate || '';
-  if(document.activeElement !== $('setStdHours')) $('setStdHours').value = p.stdHours || '';
-  if(document.activeElement !== $('setDaysMonth')) $('setDaysMonth').value = p.daysPerMonth || '';
-  if(document.activeElement !== $('setHourly')) $('setHourly').value = p.hourly || '';
+  setField('setRadius', s.radius);
+  setField('setDepart', s.departDist);
+  setField('setMonthly', p.monthly || '');
+  setField('setMeal', p.mealPerDay || '');
+  setField('setSite', p.sitePerDay || '');
+  setField('setTripRate', p.tripRate || '');
+  setField('setStdHours', p.stdHours || '');
+  setField('setDaysMonth', p.daysPerMonth || '');
+  setField('setHourly', p.hourly || '');
   renderOtSeg(); renderHourlyBox();
   var c = cycleOf(), bp = basePeriod();
-  if(document.activeElement !== $('setStartDay')) $('setStartDay').value = c.startDay;
-  if(document.activeElement !== $('setEndDay')) $('setEndDay').value = c.endDay;
+  setField('setStartDay', c.startDay);
+  setField('setEndDay', c.endDay);
   $('periodHint').textContent = daysBetween(bp.start, bp.end).length + ' يوم';
   if($('periodNow')) $('periodNow').textContent = periodLabel(bp);
   renderWeekDays();
@@ -1240,7 +1257,7 @@ function renderAccount(){
   $('accChip').textContent = SYNC.signed ? 'متصل' : 'مش مسجل';
   $('accOut').hidden = !!SYNC.signed;
   $('accIn').hidden = !SYNC.signed;
-  if(document.activeElement !== $('accName')) $('accName').value = S.settings.name || '';
+  setField('accName', S.settings.name || '');
   if(SYNC.signed){
     $('accWho').textContent = SYNC.email || '';
     var txt = 'بياناتك متزامنة مع حسابك';
@@ -1319,6 +1336,7 @@ if($('btnSignOut')) $('btnSignOut').onclick = function(){
 };
 if($('btnSyncNow')) $('btnSyncNow').onclick = function(){ if(!SYNC.signed){ return; } syncState('sync'); flushSync(); toast('بيزامن…'); };
 if($('accName')) $('accName').onchange = function(){ S.settings.name = this.value.trim(); S.settings.upd = Date.now(); save(); };
+if($('accName')) $('accName').addEventListener('input', function(){ markTyping(this); S.settings.name = this.value.trim(); S.settings.upd = Date.now(); save(); });
 window.addEventListener('online', function(){ if(SYNC.signed){ syncState('sync'); flushSync(); } });
 window.addEventListener('offline', function(){ if(SYNC.signed) syncState('off'); });
 
@@ -1484,8 +1502,37 @@ $('btnSavePay').onclick = function(){
       save(); renderOtSeg(); renderHourlyBox(); renderPay(); toast('تم حفظ طريقة الساعات الإضافية');
     };
   });
-  ['setMonthly','setStdHours','setDaysMonth','setHourly'].forEach(function(id){
-    var el = $(id); if(el) el.oninput = renderHourlyBox;
+  /* commit as typed, so no re-render can ever snap a field back to an older value */
+  var PAY_FIELDS = [
+    ['setMonthly', 'monthly', 0, 1000000000, false],
+    ['setMeal', 'mealPerDay', 0, 1000000, false],
+    ['setSite', 'sitePerDay', 0, 1000000, false],
+    ['setTripRate', 'tripRate', 0, 1000000, false],
+    ['setStdHours', 'stdHours', 0, 24, false],
+    ['setDaysMonth', 'daysPerMonth', 0, 31, true],
+    ['setHourly', 'hourly', 0, 1000000, false]
+  ];
+  PAY_FIELDS.forEach(function(f){
+    var el = $(f[0]);
+    if(!el) return;
+    el.addEventListener('input', function(){
+      markTyping(el);
+      if(!isAdmin()) return;
+      var v = parseFloat(el.value);
+      if(!isFinite(v)) v = 0;
+      v = Math.max(f[2], Math.min(f[3], v));
+      if(f[4]) v = Math.round(v);
+      S.settings.pay[f[1]] = v;
+      S.settings.upd = Date.now();
+      save();
+      try { renderHourlyBox(); } catch(e){}
+      try { renderPay(); } catch(e){}
+    });
+    el.addEventListener('blur', function(){
+      TYPING.el = null;
+      var v = S.settings.pay[f[1]];
+      el.value = v ? v : '';
+    });
   });
   var ba = $('btnHourlyAuto');
   if(ba) ba.onclick = function(){
@@ -1494,8 +1541,24 @@ $('btnSavePay').onclick = function(){
     save(); renderHourlyBox(); renderPay(); toast('سعر الساعة رجع للحساب التلقائي');
   };
 })();
-$('setRadius').onchange = function(){ S.settings.radius = Math.max(50, Math.min(3000, parseInt(this.value, 10) || 150)); S.settings.placeUpd = Date.now(); save(); renderAll(); };
-$('setDepart').onchange = function(){ S.settings.departDist = Math.max(200, Math.min(10000, parseInt(this.value, 10) || 1000)); S.settings.placeUpd = Date.now(); save(); renderAll(); };
+function commitPlaceField(el, key, lo, hi, dflt){
+  markTyping(el);
+  if(!isAdmin()) return;
+  var v = parseInt(el.value, 10);
+  if(!isFinite(v)) v = dflt;
+  S.settings[key] = Math.max(lo, Math.min(hi, v));
+  S.settings.placeUpd = Date.now();
+  save(); renderLive();
+}
+['setRadius', 'setDepart'].forEach(function(id){
+  var el = $(id); if(!el) return;
+  var isR = (id === 'setRadius');
+  el.addEventListener('input', function(){ commitPlaceField(el, isR ? 'radius' : 'departDist', isR ? 50 : 200, isR ? 3000 : 10000, isR ? 150 : 1000); });
+  el.addEventListener('blur', function(){
+    TYPING.el = null;
+    el.value = isR ? S.settings.radius : S.settings.departDist;
+  });
+});
 $('swNotify').onclick = async function(){
   if(!needAdmin()) return;
   S.settings.notify = !S.settings.notify;
