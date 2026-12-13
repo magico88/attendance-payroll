@@ -1,4 +1,4 @@
-var CACHE = 'hudur-v2';
+var CACHE = 'hudur-v3';
 var ASSETS = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
@@ -10,6 +10,11 @@ self.addEventListener('activate', function(e){
 });
 self.addEventListener('fetch', function(e){
   if(e.request.method !== 'GET') return;
+  // Firestore/Auth talk to googleapis: never serve those from the app cache
+  try {
+    var u = new URL(e.request.url);
+    if(/(^|\.)googleapis\.com$/.test(u.hostname) || /(^|\.)firebaseio\.com$/.test(u.hostname)) return;
+  } catch(err){}
   var isPage = e.request.mode === 'navigate' || (e.request.headers.get('accept') || '').indexOf('text/html') >= 0;
   if(isPage){
     // network first so a new version lands, cache as the offline fallback
