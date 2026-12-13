@@ -420,6 +420,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div class="m" id="payMonth">—</div>
         <button id="payNext" aria-label="الشهر التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       </div>
+      <button class="btn line" id="payEye" style="margin:2px 0 10px;font-weight:700">إظهار المبالغ</button>
       <button class="btn line" id="btnCycleJump" style="margin:2px 0 12px;font-weight:700"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg><span id="cycleJumpTxt">شهر العمل</span></button>
       <div class="stat">
         <div class="s"><div class="k">أيام الحضور</div><div class="v" id="payDays">0</div></div>
@@ -600,7 +601,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.6.3</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.7</div>
   </section>
 </div>
 </div>
@@ -884,6 +885,9 @@ function fmtNum(n, dec){
   return Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 function cur(){ return 'ج.م'; }
+/* إخفاء المبالغ: الافتراضي دايمًا مخفي، والكشف للجلسة الحالية بس */
+var MASK = { on: true };
+function money(v, dec){ return MASK.on ? '••••' : (fmtNum(v, dec) + ' ' + cur()); }
 function distM(lat1, lon1, lat2, lon2){
   var R = 6371000, toR = Math.PI/180;
   var dLat = (lat2-lat1)*toR, dLon = (lon2-lon1)*toR;
@@ -1448,6 +1452,7 @@ function renderLog(){
 function renderPay(){
   var p = periodFor(payOff), pay = S.settings.pay;
   $('payMonth').textContent = periodLabel(p);
+  if($('payEye')) $('payEye').textContent = MASK.on ? 'إظهار المبالغ' : 'إخفاء المبالغ';
   var st = periodStats(p);
   $('payDays').textContent = fmtNum(st.days);
   $('payHours').innerHTML = fmtNum(st.totalH, 1) + '<small>س</small>';
@@ -1455,18 +1460,18 @@ function renderPay(){
   if($('payExpected')) $('payExpected').textContent = fmtNum(st.expected);
   $('paySetupCard').hidden = st.configured;
   var box = $('payMoney'), rows = [];
-  rows.push(['المرتب الشهري الثابت', fmtNum(st.base, 0) + ' ' + cur()]);
-  if(pay.mealPerDay > 0) rows.push(['بدل وجبة · ' + fmtNum(st.days) + ' يوم', fmtNum(st.meal, 0) + ' ' + cur()]);
-  if(pay.sitePerDay > 0) rows.push(['بدل موقع · ' + fmtNum(st.days) + ' يوم', fmtNum(st.site, 0) + ' ' + cur()]);
+  rows.push(['المرتب الشهري الثابت', money(st.base, 0)]);
+  if(pay.mealPerDay > 0) rows.push(['بدل وجبة · ' + fmtNum(st.days) + ' يوم', money(st.meal, 0)]);
+  if(pay.sitePerDay > 0) rows.push(['بدل موقع · ' + fmtNum(st.days) + ' يوم', money(st.site, 0)]);
   if(pay.tripRate > 0){
     var tripsTxt = st.units ? (' · ' + fmtNum(st.units, st.units % 1 ? 1 : 0) + ' رحلة') : '';
-    rows.push(['بدل سفر' + tripsTxt, fmtNum(st.travel, 0) + ' ' + cur()]);
+    rows.push(['بدل سفر' + tripsTxt, money(st.travel, 0)]);
   } else rows.push(['بدل سفر', 'لسه محددش']);
   if(st.leaveDays > 0) rows.push(['أيام إجازة · ' + fmtNum(st.leaveDays) + ' يوم', '—', 'info']);
   if(st.hourly > 0 && st.otHours > 0){
-    rows.push(['ساعات إضافية · ' + fmtNum(st.otHours, 1) + ' ساعة', fmtNum(st.overtime, st.overtime % 1 ? 2 : 0) + ' ' + cur()]);
+    rows.push(['ساعات إضافية · ' + fmtNum(st.otHours, 1) + ' ساعة', money(st.overtime, st.overtime % 1 ? 2 : 0)]);
   } else if(st.hourly > 0){
-    rows.push(['ساعات إضافية', '0 ' + cur()]);
+    rows.push(['ساعات إضافية', MASK.on ? '••••' : '0 ' + cur()]);
   } else {
     rows.push(['ساعات إضافية', 'حدد المرتب وساعات اليوم']);
   }
@@ -1476,7 +1481,7 @@ function renderPay(){
     var cls = (r[2] === 'info') ? ' info' : '';
     return '<div class="line' + cls + '"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>';
   }).join('');
-  html += '<div class="total"><span class="k">الصافي</span><span class="v">' + fmtNum(st.net, 0) + '<small>' + cur() + '</small></span></div>';
+  html += '<div class="total"><span class="k">الصافي</span><span class="v">' + (MASK.on ? '••••' : fmtNum(st.net, 0) + '<small>' + cur() + '</small>') + '</span></div>';
   if($('payOtStrip')){
     $('payOtStrip').hidden = !(st.otHours > 0);
     var anyOpen = st.rows.some(function(r){ return r.open; });
@@ -1498,7 +1503,7 @@ function renderTrips(st){
     var row = document.createElement('div'); row.className = 'day';
     row.innerHTML = '<div class="d"><div class="n">' + d.getDate() + ' ' + AR_MONTHS[d.getMonth()] + '</div><div class="w">' + AR_DAYS[d.getDay()] + '</div></div>' +
       '<div class="t">' + tripLabel(t.type) + '</div>' +
-      '<div class="h">' + fmtNum(amt, 0) + ' ' + cur() + '</div>' +
+      '<div class="h">' + money(amt, 0) + '</div>' +
       '<button class="edit" aria-label="امسح"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     var delBtn = row.querySelector('.edit');
     delBtn.onclick = function(){
@@ -2391,6 +2396,7 @@ $('confBg').onclick = function(e){ if(e.target === $('confBg')) $('confBg').clas
 $('logPrev').onclick = function(){ logOff--; renderLog(); };
 $('logNext').onclick = function(){ if(periodFor(logOff + 1).start <= today()){ logOff++; renderLog(); } };
 $('payPrev').onclick = function(){ payOff--; renderPay(); };
+$('payEye').onclick = function(){ MASK.on = !MASK.on; renderPay(); };
 $('payNext').onclick = function(){ if(periodFor(payOff + 1).start <= today()){ payOff++; renderPay(); } };
 function periodMsg(txt){
   var m = $('periodMsg');
@@ -3083,11 +3089,13 @@ setInterval(tick, 1000);
 setInterval(function(){ evaluate(); renderTop(); }, 60000);
 setInterval(function(){ try { syncWatch(); } catch(e){} }, 30000);
 document.addEventListener('visibilitychange', function(){
-  if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
+  if(document.hidden){ MASK.on = true; return; }
+  MASK.on = true;
+  syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){}
 });
 /* ================= auto update ================= */
-var CURVER = '4.6.3';
-var BUILD = '20261213T193000';
+var CURVER = '4.7';
+var BUILD = '20261213T200000';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
