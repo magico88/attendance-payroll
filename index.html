@@ -308,14 +308,15 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
     </div>
 
     <div class="card">
-      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>فترة الحساب<span class="sp" id="periodHint"></span></div>
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span>شهر العمل<span class="sp" id="periodHint"></span></div>
       <div class="row2">
-        <div><label class="f">بداية الفترة</label><input class="f" id="setStart" type="date"></div>
-        <div><label class="f">نهاية الفترة</label><input class="f" id="setEnd" type="date"></div>
+        <div><label class="f">يبدأ يوم</label><input class="f" id="setStartDay" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
+        <div><label class="f">وينتهي يوم</label><input class="f" id="setEndDay" type="number" inputmode="numeric" min="1" max="31" step="1"></div>
       </div>
       <div id="periodMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px"></div>
-      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">أي يوم في أي شهر: تقدر تخليها من 26 الشهر ده لـ 25 الشهر الجاي، أو أي تواريخ تحبها. شيت الحضور وشيت المرتب بيمشوا على التواريخ دي بالظبط.</div>
-      <button class="btn ghost sm" id="btnPeriodMonth" style="margin-top:10px">رجّعها للشهر الحالي</button>
+      <div style="font-size:13px;color:#334155;margin-top:10px;line-height:1.7">الفترة الحالية: <b id="periodNow">—</b></div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">حددها مرة واحدة وبتتكرر لوحدها كل شهر بنفس التواريخ. لو البداية أكبر من النهاية، الفترة بتعدي على شهرين (زي 26 لحد 25). شيت الحضور وشيت المرتب بيمشوا على الفترة دي، وتقدر تنقل للفترة اللي قبلها أو اللي بعدها بسهام الشهر.</div>
+      <button class="btn ghost sm" id="btnPeriodMonth" style="margin-top:10px">خليها الشهر الميلادي (1 لآخر الشهر)</button>
     </div>
 
     <div class="card">
@@ -341,6 +342,26 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       <div id="notifHint" style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.6"></div>
     </div>
 
+    <div class="card" id="accCard">
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg></span>الحساب<span class="sp" id="accChip">مش مسجل</span></div>
+      <div id="accOut">
+        <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.6">سجّل بحسابك، والأيام والرحلات وإعدادات المرتب بتتحفظ في حسابك وتفتح زي ما هي على أي تليفون.</p>
+        <div><label class="f">الاسم</label><input class="f" id="accName" type="text" placeholder="اسمك"></div>
+        <div style="margin-top:12px"><label class="f">الإيميل</label><input class="f" id="accEmail" type="email" dir="ltr" inputmode="email" autocomplete="username" placeholder="name@example.com"></div>
+        <div style="margin-top:12px"><label class="f">كلمة السر</label><input class="f" id="accPass" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••"></div>
+        <div id="accMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px;line-height:1.6"></div>
+        <button class="btn primary" id="btnSignIn" style="margin-top:12px">تسجيل الدخول</button>
+        <button class="btn ghost" id="btnSignUp" style="margin-top:9px">إنشاء حساب جديد</button>
+        <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">لو مش عايز حساب، التطبيق شغال عادي وبيحفظ على التليفون بس.</div>
+      </div>
+      <div id="accIn" hidden>
+        <div style="font-size:14px;font-weight:800;word-break:break-all" id="accWho" dir="ltr">—</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.6" id="accState">—</div>
+        <button class="btn ghost sm" id="btnSyncNow" style="margin-top:10px">مزامنة دلوقتي</button>
+        <button class="btn ghost sm" id="btnSignOut" style="margin-top:9px;color:#b91c1c">تسجيل الخروج</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg></span>البيانات</div>
       <div class="setrow">
@@ -351,7 +372,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div class="lbl"><div class="t">مسح كل البيانات</div><div class="s">الأيام والإعدادات هتتمسح من الجهاز</div></div>
         <button class="btn ghost sm" id="btnWipe" style="color:#b91c1c">مسح</button>
       </div>
-      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك بس، مش على أي سيرفر.</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
     <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">حضور · الإصدار 1.0</div>
   </section>
@@ -435,9 +456,9 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 /* ================= state ================= */
 var KEY = 'hdr.attendance.v1';
 var DEF = {
-  settings: { work: null, radius: 150, departDist: 1000, notify: true, period: null,
+  settings: { name: '', upd: 0, work: null, radius: 150, departDist: 1000, notify: true, period: null, cycle: null,
     pay: { monthly: 0, mealPerDay: 0, sitePerDay: 0, tripRate: 0, weekdays: [0,1,2,3,4] } },
-  days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home'
+  days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home', owner: null
 };
 var S = load();
 function load(){
@@ -450,8 +471,15 @@ function load(){
       out.settings = Object.assign(out.settings, s.settings || {});
       out.settings.pay = Object.assign(DEF.settings.pay, (s.settings && s.settings.pay) || {});
       out.settings.period = (s.settings && s.settings.period) || null;
+      out.settings.cycle = (s.settings && s.settings.cycle) || null;
+      if(!out.settings.cycle && out.settings.period && out.settings.period.start && out.settings.period.end){
+        var ps = String(out.settings.period.start).split('-'), pe = String(out.settings.period.end).split('-');
+        out.settings.cycle = { startDay: parseInt(ps[2], 10) || 1, endDay: parseInt(pe[2], 10) || 1 };
+        out.settings.period = null;
+      }
       out.days = s.days || {};
       out.trips = s.trips || [];
+      out.owner = s.owner || null;
       out.pending = s.pending || null;
       out.snoozeUntil = s.snoozeUntil || 0;
       out.fix = s.fix || null;
@@ -459,7 +487,10 @@ function load(){
     return out;
   } catch(e){ return JSON.parse(JSON.stringify(DEF)); }
 }
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+  try { queueSync(); } catch(e){}
+}
 
 /* ================= utils ================= */
 var AR_DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -642,24 +673,42 @@ function monthPeriod(){
   var n = new Date();
   return { start: dkey(new Date(n.getFullYear(), n.getMonth(), 1)), end: dkey(new Date(n.getFullYear(), n.getMonth() + 1, 0)) };
 }
-function basePeriod(){
-  var p = S.settings.period;
-  if(p && p.start && p.end && p.end >= p.start) return { start: p.start, end: p.end };
-  return monthPeriod();
+/* pay cycle: a start day and an end day that repeat every month */
+function cycleOf(){
+  var c = S.settings.cycle;
+  if(!c || !c.startDay || !c.endDay) return { startDay: 1, endDay: 1 };
+  return { startDay: Math.min(31, Math.max(1, parseInt(c.startDay, 10) || 1)), endDay: Math.min(31, Math.max(1, parseInt(c.endDay, 10) || 1)) };
 }
-function addMonths(k, n){
-  var d = new Date(k + 'T12:00:00'), day = d.getDate();
-  d.setDate(1); d.setMonth(d.getMonth() + n);
-  var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  d.setDate(Math.min(day, last));
-  return dkey(d);
+function clampDay(y, m, day){
+  var last = new Date(y, m + 1, 0).getDate();
+  return Math.min(day, last);
+}
+function cycleStartMonth(off){
+  var c = cycleOf(), now = new Date();
+  var y = now.getFullYear(), m = now.getMonth();
+  var anchor = c.startDay === c.endDay ? 1 : clampDay(y, m, c.startDay);
+  if(now.getDate() < anchor){ m -= 1; if(m < 0){ m = 11; y -= 1; } }
+  m += (off || 0);
+  y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  return { y: y, m: m };
 }
 function periodFor(off){
-  var b = basePeriod();
-  if(!off) return b;
-  // move one calendar month at a time, keeping his day-of-month, so 26->25 stays 26->25
-  return { start: addMonths(b.start, off), end: addMonths(b.end, off) };
+  var c = cycleOf(), a = cycleStartMonth(off || 0);
+  var start, end;
+  if(c.startDay === c.endDay){
+    // equal days = a full calendar month
+    start = new Date(a.y, a.m, 1);
+    end = new Date(a.y, a.m + 1, 0);
+  } else if(c.endDay > c.startDay){
+    start = new Date(a.y, a.m, clampDay(a.y, a.m, c.startDay));
+    end = new Date(a.y, a.m, clampDay(a.y, a.m, c.endDay));
+  } else {
+    start = new Date(a.y, a.m, clampDay(a.y, a.m, c.startDay));
+    end = new Date(a.y, a.m + 1, clampDay(a.y, a.m + 1, c.endDay));
+  }
+  return { start: dkey(start), end: dkey(end) };
 }
+function basePeriod(){ return periodFor(0); }
 function periodLabel(p){
   var a = new Date(p.start + 'T12:00:00'), b = new Date(p.end + 'T12:00:00');
   if(a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()){
@@ -876,12 +925,11 @@ function renderSettings(){
   if(document.activeElement !== $('setMeal')) $('setMeal').value = p.mealPerDay || '';
   if(document.activeElement !== $('setSite')) $('setSite').value = p.sitePerDay || '';
   if(document.activeElement !== $('setTripRate')) $('setTripRate').value = p.tripRate || '';
-  var bp = basePeriod();
-  if(!periodDirty){
-    if(document.activeElement !== $('setStart')) $('setStart').value = bp.start;
-    if(document.activeElement !== $('setEnd')) $('setEnd').value = bp.end;
-  }
+  var c = cycleOf(), bp = basePeriod();
+  if(document.activeElement !== $('setStartDay')) $('setStartDay').value = c.startDay;
+  if(document.activeElement !== $('setEndDay')) $('setEndDay').value = c.endDay;
   $('periodHint').textContent = daysBetween(bp.start, bp.end).length + ' يوم';
+  if($('periodNow')) $('periodNow').textContent = periodLabel(bp);
   var wd = $('weekDays');
   if(!wd.dataset.built){
     wd.dataset.built = '1';
@@ -903,7 +951,205 @@ function renderSettings(){
   else if(Notification.permission === 'denied') hint = 'الإشعارات مقفولة من إعدادات المتصفح.';
   else hint = 'هيطلب منك السماح بالإشعارات أول مرة.';
   $('notifHint').textContent = hint;
+  try { renderAccount(); } catch(e){}
 }
+
+/* ================= account & sync (local-first) ================= */
+var SYNC = { signed: false, uid: null, email: '', state: 'off', err: '', lastAt: 0 };
+var SYNCED = { profile: '', days: {}, trips: {} };
+var syncTimer = null;
+
+function rawSet(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function accMsg(txt){ var m = $('accMsg'); if(!m) return; m.textContent = txt || ''; m.hidden = !txt; }
+function profileOf(){
+  var s = S.settings;
+  return { name: s.name || '', pay: s.pay || {}, work: s.work || null, radius: s.radius || 150,
+    departDist: s.departDist || 1000, cycle: s.cycle || null, notify: !!s.notify, upd: s.upd || 0 };
+}
+function tripMap(){ var m = {}; (S.trips || []).forEach(function(t){ if(t && t.id) m[t.id] = t; }); return m; }
+function syncState(st){ SYNC.state = st; try { renderAccount(); } catch(e){} }
+function queueSync(){
+  if(typeof SYNC === 'undefined' || !SYNC.signed) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(flushSync, 600);
+}
+function flushSync(){
+  if(!SYNC.signed || !window.FB || !window.FB.ready) return;
+  var jobs = [], dirty = false;
+  var p = profileOf(), pj = JSON.stringify(p);
+  if(pj !== SYNCED.profile){
+    p.upd = Date.now(); S.settings.upd = p.upd; dirty = true;
+    SYNCED.profile = JSON.stringify(p);
+    jobs.push(window.FB.putProfile(p));
+  }
+  var seen = {};
+  Object.keys(S.days || {}).forEach(function(k){
+    var rec = S.days[k]; seen[k] = 1;
+    if(JSON.stringify(rec) === SYNCED.days[k]) return;
+    rec.upd = Date.now(); dirty = true;
+    SYNCED.days[k] = JSON.stringify(rec);
+    jobs.push(window.FB.putDay(k, rec));
+  });
+  Object.keys(SYNCED.days).forEach(function(k){
+    if(seen[k]) return;
+    delete SYNCED.days[k]; dirty = true;
+    jobs.push(window.FB.delDay(k));
+  });
+  var tm = tripMap(), tseen = {};
+  Object.keys(tm).forEach(function(id){
+    var rec = tm[id]; tseen[id] = 1;
+    if(JSON.stringify(rec) === SYNCED.trips[id]) return;
+    rec.upd = Date.now(); dirty = true;
+    SYNCED.trips[id] = JSON.stringify(rec);
+    jobs.push(window.FB.putTrip(id, rec));
+  });
+  Object.keys(SYNCED.trips).forEach(function(id){
+    if(tseen[id]) return;
+    delete SYNCED.trips[id]; dirty = true;
+    jobs.push(window.FB.delTrip(id));
+  });
+  if(dirty) rawSet();
+  if(!jobs.length){ syncState('ok'); return; }
+  syncState('sync');
+  Promise.all(jobs).then(function(){
+    SYNC.lastAt = Date.now(); SYNC.err = ''; syncState('ok');
+  }).catch(function(e){
+    SYNC.err = (e && (e.code || e.message)) || '';
+    syncState(navigator.onLine ? 'err' : 'off');
+  });
+}
+function applyRemote(data){
+  if(!data) return;
+  var changed = false;
+  var rp = data.profile;
+  if(rp && typeof rp === 'object'){
+    if((rp.upd || 0) > (profileOf().upd || 0)){
+      var s = S.settings;
+      if(typeof rp.name === 'string') s.name = rp.name;
+      if(rp.pay) s.pay = Object.assign({}, s.pay, rp.pay);
+      if(rp.work !== undefined) s.work = rp.work;
+      if(rp.radius) s.radius = rp.radius;
+      if(rp.departDist) s.departDist = rp.departDist;
+      if(rp.period !== undefined && rp.cycle === undefined) s.period = rp.period;
+      if(rp.cycle !== undefined) s.cycle = rp.cycle;
+      if(rp.notify !== undefined) s.notify = !!rp.notify;
+      s.upd = rp.upd || 0;
+      SYNCED.profile = JSON.stringify(profileOf());
+      changed = true;
+    }
+  }
+  var rd = data.days || {};
+  Object.keys(rd).forEach(function(k){
+    var R = rd[k], L = S.days[k];
+    if(!L || (R.upd || 0) > (L.upd || 0)){
+      S.days[k] = R; SYNCED.days[k] = JSON.stringify(R); changed = true;
+    }
+  });
+  Object.keys(SYNCED.days).forEach(function(k){
+    if(rd[k]) return;
+    var L = S.days[k];
+    if(L && JSON.stringify(L) === SYNCED.days[k]){ delete S.days[k]; delete SYNCED.days[k]; changed = true; }
+  });
+  var rt = data.trips || {}, cur = tripMap();
+  Object.keys(rt).forEach(function(id){
+    var R = rt[id], L = cur[id];
+    if(!L || (R.upd || 0) > (L.upd || 0)){
+      if(L){ S.trips = S.trips.map(function(t){ return t.id === id ? R : t; }); }
+      else { S.trips.push(R); }
+      SYNCED.trips[id] = JSON.stringify(R); changed = true;
+    }
+  });
+  Object.keys(SYNCED.trips).forEach(function(id){
+    if(rt[id]) return;
+    var L = cur[id];
+    if(L && JSON.stringify(L) === SYNCED.trips[id]){
+      S.trips = S.trips.filter(function(t){ return t.id !== id; });
+      delete SYNCED.trips[id]; changed = true;
+    }
+  });
+  if(changed){ rawSet(); try { renderAll(); } catch(e){} }
+  queueSync();
+}
+function renderAccount(){
+  if(!$('accCard')) return;
+  $('accChip').textContent = SYNC.signed ? 'متصل' : 'مش مسجل';
+  $('accOut').hidden = !!SYNC.signed;
+  $('accIn').hidden = !SYNC.signed;
+  if(document.activeElement !== $('accName')) $('accName').value = S.settings.name || '';
+  if(SYNC.signed){
+    $('accWho').textContent = SYNC.email || '';
+    var txt = 'بياناتك متزامنة مع حسابك';
+    if(SYNC.state === 'sync') txt = 'بيزامن دلوقتي…';
+    else if(SYNC.state === 'ok') txt = 'متزامن' + (SYNC.lastAt ? ' · ' + fmtTime(new Date(SYNC.lastAt).toISOString()) : '');
+    else if(SYNC.state === 'off') txt = 'مفيش نت — التغييرات محفوظة على التليفون وهتترفع لما الشبكة ترجع';
+    else if(SYNC.state === 'err') txt = 'المزامنة واقفة دلوقتي' + (SYNC.err ? ' (' + SYNC.err + ')' : '') + ' — بياناتك محفوظة على التليفون';
+    $('accState').textContent = txt;
+  }
+}
+function authErrText(e){
+  var c = (e && e.code) || '';
+  if(c.indexOf('invalid-email') >= 0) return 'الإيميل مش مكتوب صح';
+  if(c.indexOf('email-already-in-use') >= 0) return 'الإيميل ده متسجل قبل كده — جرب تسجيل الدخول';
+  if(c.indexOf('weak-password') >= 0) return 'كلمة السر ضعيفة، خليها 6 حروف على الأقل';
+  if(c.indexOf('wrong-password') >= 0 || c.indexOf('invalid-credential') >= 0 || c.indexOf('user-not-found') >= 0 || c.indexOf('invalid-login') >= 0) return 'الإيميل أو كلمة السر غلط';
+  if(c.indexOf('network') >= 0) return 'مفيش نت — جرب لما الشبكة ترجع';
+  if(c.indexOf('too-many-requests') >= 0) return 'محاولات كتير، استنى شوية وجرب تاني';
+  if(c.indexOf('operation-not-allowed') >= 0) return 'تسجيل الدخول بالإيميل مش مفعّل';
+  return (e && (e.message || e.code)) || 'حصلت مشكلة';
+}
+window.hdrAuth = function(user){
+  if(!user){
+    SYNC.signed = false; SYNC.uid = null; SYNC.email = '';
+    syncState('off'); return;
+  }
+  if(S.owner && S.owner !== user.uid && (Object.keys(S.days || {}).length || (S.trips || []).length)){
+    SYNC.signed = false; SYNC.uid = null; SYNC.email = '';
+    try { if(window.FB) window.FB.signOutUser(); } catch(e){}
+    accMsg('البيانات المحلية على التليفون دي مسجلة على حساب تاني. اعمل نسخة احتياطية أو امسح البيانات الأول، وبعدين سجّل بالحساب الجديد.');
+    syncState('off');
+    return;
+  }
+  SYNC.signed = true; SYNC.uid = user.uid; SYNC.email = user.email || '';
+  S.owner = user.uid; rawSet();
+  accMsg('');
+  syncState('sync');
+  if(window.FB && window.FB.ready){
+    window.FB.loadAll().then(function(data){
+      applyRemote(data);
+      flushSync();
+    }).catch(function(e){ SYNC.err = (e && (e.code || e.message)) || ''; syncState('err'); });
+  }
+};
+function doAuth(kind){
+  if(!window.FB || !window.FB.ready){ accMsg('محتاج نت أول مرة عشان تسجل الدخول.'); return; }
+  var email = ($('accEmail').value || '').trim(), pass = $('accPass').value || '';
+  var nm = ($('accName').value || '').trim();
+  if(!email) { accMsg('اكتب الإيميل'); return; }
+  if(pass.length < 6){ accMsg('كلمة السر لازم 6 حروف أو أرقام على الأقل'); return; }
+  accMsg('');
+  $('btnSignIn').disabled = true; $('btnSignUp').disabled = true;
+  var run = kind === 'up' ? window.FB.signUp(email, pass) : window.FB.signIn(email, pass);
+  run.then(function(){
+    if(nm){ S.settings.name = nm; S.settings.upd = Date.now(); rawSet(); }
+    $('accPass').value = '';
+    renderAccount();
+  }).catch(function(e){
+    accMsg(authErrText(e));
+  }).then(function(){
+    $('btnSignIn').disabled = false; $('btnSignUp').disabled = false;
+  });
+}
+if($('btnSignIn')) $('btnSignIn').onclick = function(){ doAuth('in'); };
+if($('btnSignUp')) $('btnSignUp').onclick = function(){ doAuth('up'); };
+if($('btnSignOut')) $('btnSignOut').onclick = function(){
+  confirmBox('تسجيل الخروج؟', 'بياناتك هتفضل على التليفون، وهتترفع تاني أول ما تسجل دخول.', 'اخرج', function(){
+    try { if(window.FB) window.FB.signOutUser(); } catch(e){}
+    toast('تم تسجيل الخروج');
+  });
+};
+if($('btnSyncNow')) $('btnSyncNow').onclick = function(){ if(!SYNC.signed){ return; } syncState('sync'); flushSync(); toast('بيزامن…'); };
+if($('accName')) $('accName').onchange = function(){ S.settings.name = this.value.trim(); S.settings.upd = Date.now(); save(); };
+window.addEventListener('online', function(){ if(SYNC.signed){ syncState('sync'); flushSync(); } });
+window.addEventListener('offline', function(){ if(SYNC.signed) syncState('off'); });
 
 /* ================= editor ================= */
 var editKey = null;
@@ -997,30 +1243,34 @@ $('logPrev').onclick = function(){ logOff--; renderLog(); };
 $('logNext').onclick = function(){ if(periodFor(logOff + 1).start <= today()){ logOff++; renderLog(); } };
 $('payPrev').onclick = function(){ payOff--; renderPay(); };
 $('payNext').onclick = function(){ if(periodFor(payOff + 1).start <= today()){ payOff++; renderPay(); } };
-var periodDirty = false;
 function periodMsg(txt){
   var m = $('periodMsg');
   if(!m) return;
   m.textContent = txt || '';
   m.hidden = !txt;
 }
-function applyPeriod(){
-  var a = $('setStart').value, b = $('setEnd').value;
-  if(!a || !b){ periodMsg('اكتب التاريخين'); return; }
-  if(b < a){ periodMsg('نهاية الفترة قبل بدايتها — عدّل واحد منهم'); return; }
+function applyCycle(){
+  var a = parseInt($('setStartDay').value, 10), b = parseInt($('setEndDay').value, 10);
+  if(!(a >= 1 && a <= 31) || !(b >= 1 && b <= 31)){ periodMsg('اكتب يوم من 1 لـ 31'); return; }
   periodMsg('');
-  S.settings.period = { start: a, end: b };
-  periodDirty = false; logOff = 0; payOff = 0;
-  save();
-  $('periodHint').textContent = daysBetween(a, b).length + ' يوم';
-  renderLog(); renderPay();
-  toast('الفترة اتحفظت: ' + fmtDayMonth(a) + ' – ' + fmtDayMonthYear(b));
+  S.settings.cycle = { startDay: a, endDay: b };
+  S.settings.period = null;
+  S.settings.upd = Date.now();
+  logOff = 0; payOff = 0;
+  save(); renderSettings(); renderLog(); renderPay();
 }
-$('setStart').oninput = function(){ periodDirty = true; applyPeriod(); };
-$('setEnd').oninput = function(){ periodDirty = true; applyPeriod(); };
-$('setStart').onchange = function(){ periodDirty = true; applyPeriod(); };
-$('setEnd').onchange = function(){ periodDirty = true; applyPeriod(); };
-$('btnPeriodMonth').onclick = function(){ S.settings.period = null; periodDirty = false; periodMsg(''); logOff = 0; payOff = 0; save(); renderAll(); toast('رجعت للشهر الحالي'); };
+['setStartDay', 'setEndDay'].forEach(function(id){
+  var n = $(id);
+  if(!n) return;
+  n.oninput = applyCycle;
+  n.onchange = applyCycle;
+});
+$('btnPeriodMonth').onclick = function(){
+  S.settings.cycle = { startDay: 1, endDay: 1 };
+  S.settings.period = null; S.settings.upd = Date.now();
+  periodMsg(''); logOff = 0; payOff = 0;
+  save(); renderAll(); toast('شهر العمل بقى الشهر الميلادي (1 لآخر الشهر)');
+};
 var tripType = 'full';
 function renderTripSeg(){ document.querySelectorAll('#tripSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tt') === tripType); }); }
 $('btnAddTrip').onclick = function(){ $('tripDate').value = today(); tripType = 'full'; renderTripSeg(); $('tripBg').classList.add('show'); };
@@ -1092,7 +1342,7 @@ function tick(){
 setInterval(tick, 1000);
 setInterval(function(){ evaluate(); renderTop(); }, 60000);
 document.addEventListener('visibilitychange', function(){
-  if(!document.hidden){ startWatch(); evaluate(); renderAll(); }
+  if(!document.hidden){ startWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 (function boot(){
   // service worker first, so a later failure can never stop offline mode
@@ -1114,6 +1364,66 @@ document.addEventListener('visibilitychange', function(){
       setTimeout(function(){ try { Notification.requestPermission(); } catch(e){} }, 1500);
     }
   } catch(e){}
+})();
+</script>
+<script type="module">
+/* Firebase: account + cloud sync. Kept separate so a load failure can never break the offline app. */
+const FBV = '10.12.5';
+const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
+(async () => {
+  try {
+    const { initializeApp } = await import(FBBASE + 'firebase-app.js');
+    const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } = await import(FBBASE + 'firebase-auth.js');
+    const fs = await import(FBBASE + 'firebase-firestore.js');
+    const cfg = {
+      apiKey: 'AIzaSyDEFmYCNDSe0g5zQK2Y95p1xSQQBoK0oHk',
+      authDomain: 'hudur-attendance-e7df9.firebaseapp.com',
+      projectId: 'hudur-attendance-e7df9',
+      storageBucket: 'hudur-attendance-e7df9.firebasestorage.app',
+      messagingSenderId: '162908171596',
+      appId: '1:162908171596:web:e5d0d3e5fac5c62e8273e9'
+    };
+    const app = initializeApp(cfg);
+    const auth = getAuth(app);
+    try { await setPersistence(auth, browserLocalPersistence); } catch (e) {}
+    let db = null;
+    try {
+      db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentSingleTabManager({}) }) });
+    } catch (e) {
+      try { db = fs.getFirestore(app); } catch (e2) { db = null; }
+    }
+    let uid = null;
+    const userRef = () => fs.doc(db, 'users', uid);
+    const dayRef = (k) => fs.doc(db, 'users', uid, 'days', k);
+    const tripRef = (id) => fs.doc(db, 'users', uid, 'trips', id);
+    window.FB = {
+      ready: !!db,
+      signIn: (e, p) => signInWithEmailAndPassword(auth, e, p),
+      signUp: (e, p) => createUserWithEmailAndPassword(auth, e, p),
+      signOutUser: () => signOut(auth),
+      async loadAll() {
+        if (!db || !uid) return null;
+        const pSnap = await fs.getDoc(userRef());
+        const dSnap = await fs.getDocs(fs.collection(db, 'users', uid, 'days'));
+        const tSnap = await fs.getDocs(fs.collection(db, 'users', uid, 'trips'));
+        const days = {}; dSnap.forEach(d => { days[d.id] = d.data(); });
+        const trips = {}; tSnap.forEach(d => { trips[d.id] = d.data(); });
+        return { profile: pSnap.exists() ? pSnap.data() : null, days: days, trips: trips };
+      },
+      putProfile: (p) => fs.setDoc(userRef(), p),
+      putDay: (k, rec) => fs.setDoc(dayRef(k), rec),
+      delDay: (k) => fs.deleteDoc(dayRef(k)),
+      putTrip: (id, rec) => fs.setDoc(tripRef(id), rec),
+      delTrip: (id) => fs.deleteDoc(tripRef(id))
+    };
+    onAuthStateChanged(auth, (u) => {
+      uid = u ? u.uid : null;
+      try { window.hdrAuth(u ? { uid: u.uid, email: u.email || '' } : null); } catch (e) {}
+    });
+  } catch (err) {
+    window.FB = { ready: false, error: String((err && err.message) || err) };
+    try { window.hdrAuth(null); } catch (e) {}
+  }
 })();
 </script>
 </body>
