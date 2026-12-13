@@ -94,6 +94,34 @@ main{display:block}
 .note.gray .ic{background:#e2e8f0}
 .note.gray .ic svg{stroke:#475569}
 .list{margin:0 -4px}
+.sheet-tbl{margin:2px -4px 0}
+.shead,.srow{display:grid;grid-template-columns:1.02fr .82fr .92fr .82fr .9fr;gap:4px;align-items:center}
+.shead{font-size:10px;font-weight:800;color:#94a3b8;padding:0 6px 7px;border-bottom:1.5px solid #e9eef5;letter-spacing:.2px}
+.shead span{text-align:center}
+.shead span:first-child{text-align:right}
+.srow{padding:9px 6px;border-bottom:1px solid #f4f7fa;cursor:pointer;text-align:center;font-variant-numeric:tabular-nums;transition:background .12s}
+.srow.open-row{background:#fffdf6}
+.srow:nth-of-type(even){background:#fafbfd}
+.srow:active{background:#eef2f7}
+.srow .c1{text-align:right}
+.srow .dnum{font-size:12.5px;font-weight:800;color:#0f172a;white-space:nowrap}
+.srow .dwk{font-size:10.5px;color:#94a3b8;font-weight:700;margin-top:2px}
+.srow .tm{font-size:12.5px;font-weight:700;color:#1e293b;white-space:nowrap}
+.srow .tm.open{color:#b45309;font-size:10.5px;font-weight:800}
+.srow .tm.leave{color:#7c3aed;font-size:11.5px;font-weight:800}
+.srow .dur{font-size:12px;font-weight:800;color:#0f766e;white-space:nowrap}
+.srow .dur.open{color:#b45309}
+.srow .ot{font-size:11.5px;font-weight:800;color:#b45309;white-space:nowrap;overflow:hidden}
+.srow .ot.none{color:#cbd5e1;font-weight:600}
+.srow .src{display:inline-flex;align-items:center;vertical-align:-3px;margin:0 3px;color:#94a3b8;text-decoration:none}
+.srow .src svg{width:13px;height:13px;stroke-width:2.2;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.srow .src.loc{color:var(--primary-dark)}
+.srow .nextd{font-size:9.5px;font-weight:800;color:#64748b;display:block;margin-top:1px}
+.stat.three{grid-template-columns:1fr 1fr 1fr}
+.stat .s.ot{background:#fffbeb;border-color:#fde68a}
+.stat .s.ot .v{color:#b45309}
+.othl{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:14px;padding:11px 13px;margin:0 0 10px;font-size:12.5px;font-weight:800;color:#92400e}
+.othl b{font-size:17px;font-variant-numeric:tabular-nums}
 .day{display:flex;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid #f1f5f9}
 .day:last-child{border-bottom:none}
 .day .d{flex:0 0 84px}
@@ -120,8 +148,8 @@ input[type=time],input[type=date]{font-variant-numeric:tabular-nums}
 .seg button.on{background:#fff;color:var(--primary-dark);box-shadow:0 1px 3px rgba(15,23,42,.12)}
 .stat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .stat .s{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:11px 12px}
-.stat .s .k{font-size:11.5px;color:var(--muted);font-weight:700}
-.stat .s .v{font-size:20px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .s .k{font-size:10.5px;color:var(--muted);font-weight:700;line-height:1.35}
+.stat .s .v{font-size:19px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat .s .v small{font-size:12px;font-weight:700;color:var(--muted);margin-inline-start:3px}
 .money .line{display:flex;justify-content:space-between;padding:9px 2px;font-size:14px;border-bottom:1px dashed #eef2f7}
 .money .line:last-of-type{border-bottom:none}
@@ -310,16 +338,20 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div class="m" id="logMonth">—</div>
         <button id="logNext" aria-label="الشهر التالي"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       </div>
-      <div class="stat">
+      <div class="stat three">
         <div class="s"><div class="k">أيام الحضور</div><div class="v" id="logDays">0</div></div>
         <div class="s"><div class="k">إجمالي الساعات</div><div class="v" id="logHours">0<small>س</small></div></div>
+        <div class="s ot"><div class="k">ساعات إضافي</div><div class="v" id="logOt">0<small>س</small></div></div>
       </div>
       <div class="row3" style="margin-top:12px">
         <button class="btn line" id="btnExportLog"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>CSV</button>
         <button class="btn ghost" id="btnPrintLog"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2"/><rect x="8" y="14" width="8" height="7"/></svg>PDF</button>
         <button class="btn ghost" id="btnShareLog"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.8 15.6 6.4M8.4 13.2l7.2 4.4"/></svg>مشاركة</button>
       </div>
-      <div class="list" id="logList"></div>
+      <div class="sheet-tbl">
+        <div class="shead"><span>التاريخ</span><span>حضور</span><span>انصراف</span><span>المدة</span><span>إضافي</span></div>
+        <div id="logList"></div>
+      </div>
       <div id="logEmpty" class="empty" hidden>
         <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
         مفيش أيام مسجلة في الشهر ده
@@ -345,6 +377,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div class="s"><div class="k">أيام العمل المتوقعة</div><div class="v" id="payExpected">0</div></div>
         <div class="s"><div class="k">متوسط اليوم</div><div class="v" id="payAvg">0<small>س</small></div></div>
       </div>
+      <div class="othl" id="payOtStrip" hidden><span>ساعات الإضافي في الفترة</span><b id="payOt">0</b></div>
       <div class="money" id="payMoney"></div>
       <div class="row2" style="margin-top:12px">
         <button class="btn line" id="btnExportPay"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>تصدير CSV</button>
@@ -510,7 +543,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.9</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.0</div>
   </section>
 </div>
 </div>
@@ -764,6 +797,11 @@ function hoursOf(day){
   var a = new Date(day.in).getTime(), b = day.out ? new Date(day.out).getTime() : Date.now();
   if(b < a) b = a;
   return (b - a) / 3600000;
+}
+function fmtHM(h){
+  var mins = Math.round((h || 0) * 60);
+  var hh = Math.floor(mins / 60), mm = mins % 60;
+  return hh + (mm ? ':' + (mm < 10 ? '0' + mm : mm) : ':00');
 }
 function fmtDur(h){
   if(!h || h <= 0) return '—';
@@ -1215,22 +1253,36 @@ function renderLog(){
   var keys = daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && (S.days[k].in || S.days[k].leave); }).sort().reverse();
   $('logDays').textContent = fmtNum(st.days);
   $('logHours').innerHTML = fmtNum(st.totalH, 1) + '<small>س</small>';
+  if($('logOt')) $('logOt').innerHTML = fmtNum(st.otHours, 1) + '<small>س</small>';
+  var rmap = {};
+  st.rows.forEach(function(r){ rmap[r.key] = r; });
   var box = $('logList'); box.innerHTML = '';
   $('logEmpty').hidden = keys.length > 0;
   keys.forEach(function(k){
-    var d = S.days[k], dd = new Date(k + 'T12:00:00');
-    var row = document.createElement('div'); row.className = 'day';
-    var openTag = !d.out ? '<span class="open">لسه</span>' : (fmtTime(d.out) + srcIcon(d.outAuto, d.outFix));
-    var times = (d.leave && !d.in)
-      ? '<span class="leaveTag">إجازة<em>على الأجر الأساسي بس</em></span>'
-      : ('<span class="row"><span class="lbl">من</span><span>' + fmtTime(d.in) + '</span>' + srcIcon(d.inAuto, d.inFix) + '</span>' +
-         '<span class="row"><span class="lbl">إلى</span>' + (d.out ? ('<span>' + fmtTime(d.out) + '</span>' + srcIcon(d.outAuto, d.outFix) + (d.outNextDay ? ' <span class="lbl">(+يوم)</span>' : '')) : '<span class="open">لسه في الشغل</span>') + '</span>');
+    var d = S.days[k], dd = new Date(k + 'T12:00:00'), r0 = rmap[k] || null;
+    var isLeave = !!(d.leave && !d.in);
+    var row = document.createElement('div'); row.className = 'srow';
+    row.setAttribute('role', 'button');
+    var inCell = isLeave ? '<span class="tm leave">إجازة</span>'
+      : (d.in ? ('<span class="tm">' + fmtTime(d.in) + '</span>' + srcIcon(d.inAuto, d.inFix)) : '<span class="tm">—</span>');
+    var outCell = isLeave ? '<span class="tm">—</span>'
+      : (d.out ? ('<span class="tm">' + fmtTime(d.out) + '</span>' + srcIcon(d.outAuto, d.outFix) + (d.outNextDay ? '<span class="nextd">+يوم</span>' : ''))
+               : '<span class="tm open">لسه في الشغل</span>');
+    var durCell = isLeave ? '<span class="dur" style="color:#cbd5e1">—</span>'
+      : (r0 ? ('<span class="dur' + (r0.open ? ' open' : '') + '">' + (r0.open ? 'مفتوح' : fmtHM(r0.hours)) + '</span>') : '<span class="dur" style="color:#cbd5e1">—</span>');
+    var ot = r0 ? (r0.ot || 0) : 0;
+    var otCell = ot > 0 ? ('<span class="ot">+' + fmtHM(ot) + '</span>') : '<span class="ot none">—</span>';
+    if(r0 && r0.open && ot > 0) otCell = '<span class="ot none" title="اليوم لسه مفتوح — بيتحسب لحد دلوقتي">+' + fmtHM(ot) + '</span>';
     row.innerHTML =
-      '<div class="d"><div class="n">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div><div class="w">' + AR_DAYS[dd.getDay()] + '</div></div>' +
-      '<div class="t">' + times + ((isAdmin() && d.manual) ? '<div class="edtag" title="اتعدل بالإيد">معدّل' + (editedText(d) ? '<em>' + editedText(d) + '</em>' : '') + '</div>' : '') + '</div>' +
-      '<div class="h' + (d.out || d.leave ? '' : ' open') + '">' + ((d.leave && !d.in) ? '—' : fmtDur(hoursOf(d))) + '</div>' +
-      '<button class="edit" aria-label="تعديل"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>';
-    row.querySelector('.edit').onclick = function(){ openEditor(k); };
+      '<div class="c1"><div class="dnum">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div>' +
+        '<div class="dwk">' + AR_DAYS[dd.getDay()] + '</div>' +
+      '</div>' +
+      '<div>' + inCell + '</div>' +
+      '<div>' + outCell + '</div>' +
+      '<div>' + durCell + '</div>' +
+      '<div>' + otCell + '</div>';
+    if(r0 && r0.open) row.className = 'srow open-row';
+    row.onclick = function(){ openEditor(k); };
     box.appendChild(row);
   });
   $('logNext').disabled = (periodFor(logOff + 1).start > today());
@@ -1276,7 +1328,12 @@ function renderPay(){
     var cls = (r[2] === 'info') ? ' info' : '';
     return '<div class="line' + cls + '"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>';
   }).join('');
-  html += '<div class="total"><span class="k">الصافي</span><span class="v">' + fmtNum(st.net, 0) + '<small>' + cur() + '</small></span></div>';  box.innerHTML = html;
+  html += '<div class="total"><span class="k">الصافي</span><span class="v">' + fmtNum(st.net, 0) + '<small>' + cur() + '</small></span></div>';
+  if($('payOtStrip')){
+    $('payOtStrip').hidden = !(st.otHours > 0);
+    var anyOpen = st.rows.some(function(r){ return r.open; });
+    if($('payOt')) $('payOt').textContent = fmtNum(st.otHours, 1) + ' ساعة' + (anyOpen ? ' (مؤقت)' : '');
+  }  box.innerHTML = html;
   $('payTravelNote').hidden = !st.travelUnset;
   renderTrips(st);
   $('payNext').disabled = (periodFor(payOff + 1).start > today());
@@ -1970,11 +2027,6 @@ function openEditor(key){
     } else {
       es.innerHTML = 'اليوم ده هيتسجل يدوي.';
     }
-  }
-  /* مين عدّل اليوم وامتى: للمدير بس */
-  if(es && isAdmin() && d.manual){
-    var et = editedText(d);
-    es.innerHTML += '<div style="color:#92400e;font-weight:700;margin-top:6px">معدّل بالإيد' + (et ? ' · ' + et : '') + '</div>';
   }
   $('editDel').hidden = !key || !isAdmin();
   $('editBg').classList.add('show');
