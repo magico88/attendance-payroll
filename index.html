@@ -533,6 +533,16 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div id="accMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px;line-height:1.6"></div>
         <button class="btn primary" id="btnSignIn" style="margin-top:12px">تسجيل الدخول</button>
         <button class="btn ghost" id="btnSignUp" style="margin-top:9px">إنشاء حساب جديد</button>
+        <div style="text-align:center;margin-top:10px"><button type="button" id="btnForgot" style="border:0;background:none;color:#1d4ed8;font-family:inherit;font-size:13px;font-weight:700;padding:4px 2px;cursor:pointer">نسيت الباسورد؟</button></div>
+        <div id="forgotBox" hidden style="margin-top:8px;border:1px solid #e2e8f0;border-radius:12px;padding:10px 11px;background:#f8fafc">
+          <label class="f">إيميل حسابك</label>
+          <input class="f" id="forgotEmail" type="email" dir="ltr" inputmode="email" autocomplete="username" placeholder="name@example.com">
+          <div class="row2" style="margin-top:8px">
+            <button type="button" class="btn primary sm" id="forgotSend" style="flex:1">إرسال لينك إعادة التعيين</button>
+            <button type="button" class="btn ghost sm" id="forgotCancel" style="flex:1">إلغاء</button>
+          </div>
+          <div id="forgotMsg" style="margin-top:8px;font-size:12px;color:#475569;line-height:1.6"></div>
+        </div>
         <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">لو مش عايز حساب، التطبيق شغال عادي وبيحفظ على التليفون بس.</div>
       </div>
       <div id="accIn" hidden>
@@ -555,7 +565,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.3</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.4</div>
   </section>
 </div>
 </div>
@@ -2247,6 +2257,41 @@ $('sheetYes').onclick = function(){ if(checkOut(true, $('sheetOut').value) !== f
 $('sheetNo').onclick = snoozeDeparture;
 $('sheetBg').onclick = function(e){ if(e.target === $('sheetBg')) snoozeDeparture(); };
 $('btnAddDay').onclick = function(){ if(inView() && !isAdmin()) return; openEditor(null); };
+/* نسيت الباسورد: بنبعت لينك من فايربيز، والرسالة محايدة عشان ميبانش مين مسجل ومين لأ */
+function openForgot(){
+  var box = $('forgotBox'); if(!box) return;
+  box.hidden = false;
+  var fe = $('forgotEmail');
+  if(fe && !fe.value && $('accEmail')) fe.value = $('accEmail').value || '';
+  if($('forgotMsg')) $('forgotMsg').textContent = '';
+  try { if(fe) fe.focus(); } catch(e){}
+}
+function forgotNeutral(){
+  if($('forgotMsg')) $('forgotMsg').textContent = 'لو الإيميل ده مسجل عندنا، هيوصلك لينك لإعادة تعيين كلمة السر. راجع بريدك (وكمان مجلد السبام).';
+}
+if($('btnForgot')) $('btnForgot').onclick = openForgot;
+if($('forgotCancel')) $('forgotCancel').onclick = function(){
+  if($('forgotBox')) $('forgotBox').hidden = true;
+  if($('forgotMsg')) $('forgotMsg').textContent = '';
+};
+if($('forgotSend')) $('forgotSend').onclick = function(){
+  var em = (($('forgotEmail') && $('forgotEmail').value) || '').trim();
+  if(!em || em.indexOf('@') < 0 || em.indexOf('.') < 0){
+    if($('forgotMsg')) $('forgotMsg').textContent = 'اكتب إيميل صح';
+    return;
+  }
+  var btn = $('forgotSend');
+  if(btn){ btn.disabled = true; }
+  if($('forgotMsg')) $('forgotMsg').textContent = 'بيبعت…';
+  var finish = function(){
+    if(btn){ btn.disabled = false; }
+    forgotNeutral();
+  };
+  try {
+    if(!window.FB || !window.FB.resetPassword){ finish(); return; }
+    window.FB.resetPassword(em).then(finish).catch(finish);
+  } catch(e){ finish(); }
+};
 ['editDate','editIn','editOut'].forEach(function(id){
   var el = $(id); if(!el) return;
   el.addEventListener('input', function(){ markTyping(el); });
@@ -2847,8 +2892,8 @@ document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 /* ================= auto update ================= */
-var CURVER = '4.3';
-var BUILD = '20261213T172500';
+var CURVER = '4.4';
+var BUILD = '20261213T173500';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
@@ -2921,7 +2966,7 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
 (async () => {
   try {
     const { initializeApp } = await import(FBBASE + 'firebase-app.js');
-    const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } = await import(FBBASE + 'firebase-auth.js');
+    const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence, sendPasswordResetEmail } = await import(FBBASE + 'firebase-auth.js');
     const fs = await import(FBBASE + 'firebase-firestore.js');
     const cfg = {
       apiKey: 'AIzaSyDEFmYCNDSe0g5zQK2Y95p1xSQQBoK0oHk',
@@ -2984,6 +3029,10 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
       signUp: (e, p) => createUserWithEmailAndPassword(auth, e, p),
       signOutUser: () => signOut(auth),
       loadAll: () => readUser(null),
+      /* لينك إعادة تعيين كلمة السر بيرجع على نفس الصفحة اللي هو فاتحها */
+      resetPassword: (email) => sendPasswordResetEmail(auth, String(email || '').trim(), {
+        url: location.origin + '/', handleCodeInApp: false
+      }),
       loadUser: (u) => readUser(u),
       async getRole() {
         if (!db || !uid) return { isAdmin: false };
