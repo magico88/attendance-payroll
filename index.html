@@ -164,6 +164,8 @@ nav.tabs{flex:0 0 auto;z-index:30;background:rgba(255,255,255,.98);backdrop-filt
 .days{display:flex;flex-wrap:wrap;gap:7px}
 .days button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 11px;font-size:13px;font-weight:700;color:#64748b;font-family:inherit;cursor:pointer}
 .days button.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-dark)}
+body.role-employee [data-admin-only]{display:none!important}
+body.role-employee input[readonly]{background:#f1f5f9;color:#475569}
 h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;letter-spacing:.2px}
 </style>
 </head>
@@ -181,6 +183,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 
 <div class="scroll">
 <div class="app">
+  <div id="viewBanner" hidden style="margin:0 0 12px;padding:11px 13px;border-radius:14px;background:#fef3c7;color:#92400e;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px"><span style="flex:1">بتعدل حساب <b id="viewName"></b></span><button id="btnExitView" class="btn ghost sm" style="padding:6px 10px">خروج</button></div>
   <!-- ============ HOME ============ -->
   <section id="view-home" class="view active">
     <div class="card hero">
@@ -253,7 +256,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
         مفيش أيام مسجلة في الشهر ده
       </div>
-      <button class="btn line" id="btnAddDay" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف يوم بإيدك</button>
+      <button class="btn line" id="btnAddDay" data-admin-only style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف يوم بإيدك</button>
     </div>
   </section>
 
@@ -287,7 +290,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <svg viewBox="0 0 24 24"><path d="M4 17h3l7-7 3 3-7 7H4z"/><path d="M14 5l5 5"/></svg>
         مفيش رحلات مسجلة الشهر ده
       </div>
-      <button class="btn line" id="btnAddTrip" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف رحلة</button>
+      <button class="btn line" id="btnAddTrip" data-admin-only style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف رحلة</button>
     </div>
     <div class="note gray" id="payTravelNote" hidden><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11v5"/></svg></span><div>حدد سعر الرحلة في الإعدادات، وبدل السفر هيتحسب من الرحلات اللي بتضيفها هنا: الكاملة بسعرها، والذهاب أو العودة لوحدهم بنص السعر.</div></div>
     <div class="note gray"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.5M12 11v5"/></svg></span><div>البدلات بتتحسب على الأيام اللي التطبيق سجلها فعلاً، مش على أيام الشهر.</div></div>
@@ -303,7 +306,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       <div id="periodMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px"></div>
       <div style="font-size:13px;color:#334155;margin-top:10px;line-height:1.7">الفترة الحالية: <b id="periodNow">—</b></div>
       <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">حددها مرة واحدة وبتتكرر لوحدها كل شهر بنفس التواريخ. لو البداية أكبر من النهاية، الفترة بتعدي على شهرين (زي 26 لحد 25). شيت الحضور وشيت المرتب بيمشوا على الفترة دي، وتقدر تنقل للفترة اللي قبلها أو اللي بعدها بسهام الشهر.</div>
-      <button class="btn ghost sm" id="btnPeriodMonth" style="margin-top:10px">خليها الشهر الميلادي (1 لآخر الشهر)</button>
+      <button class="btn ghost sm" id="btnPeriodMonth" data-admin-only style="margin-top:10px">خليها الشهر الميلادي (1 لآخر الشهر)</button>
     </div>
 
     <div class="card">
@@ -317,7 +320,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div><label class="f">نطاق الحضور (متر)</label><input class="f" id="setRadius" type="number" inputmode="numeric" min="50" max="3000" step="10"></div>
         <div><label class="f">مسافة الإشعار (متر)</label><input class="f" id="setDepart" type="number" inputmode="numeric" min="200" max="10000" step="100"></div>
       </div>
-      <button class="btn ghost sm" id="btnSetWork2" style="margin-top:10px">أعد تحديد المكان من موقعي</button>
+      <button class="btn ghost sm" id="btnSetWork2" data-admin-only style="margin-top:10px">أعد تحديد المكان من موقعي</button>
     </div>
 
     <div class="card">
@@ -331,20 +334,30 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6">الذهاب لوحده أو العودة لوحدها بيتحسبوا نص المبلغ.</div>
       </div>
       <div style="margin-top:14px"><label class="f">أيام الأسبوع اللي بتشتغل فيها</label><div class="days" id="weekDays"></div></div>
-      <button class="btn primary sm" id="btnSavePay" style="margin-top:12px">حفظ إعدادات المرتب</button>
+      <button class="btn primary sm" id="btnSavePay" data-admin-only style="margin-top:12px">حفظ إعدادات المرتب</button>
     </div>
 
     <div class="card">
       <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z"/><path d="M10.5 21a1.8 1.8 0 0 0 3 0"/></svg></span>الإشعارات</div>
       <div class="setrow">
         <div class="lbl"><div class="t">إشعار «هل غادرت العمل؟»</div><div class="s">يوصلك إشعار ولما تفتح التطبيق تلاقي السؤال مستنيك</div></div>
-        <button class="sw" id="swNotify" aria-label="الإشعارات"></button>
+        <button class="sw" id="swNotify" data-admin-only aria-label="الإشعارات"></button>
       </div>
       <div id="notifHint" style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.6"></div>
     </div>
 
+    <div class="card" id="empCard" hidden>
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.6-4.6 6-4.6s6 1.6 6 4.6"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 20c0-2.4-1-3.8-2.6-4.4"/></svg></span>الموظفين<span class="sp" id="empCount"></span></div>
+      <div class="list" id="empList"></div>
+      <div class="empty" id="empEmpty" hidden>مفيش حسابات تانية لسه. أي حد يعمل حساب هيتضاف هنا.</div>
+      <button class="btn ghost sm" id="btnEmpReload" style="margin-top:10px">تحديث القائمة</button>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">من هنا تفتح شيت أي موظف وتعدل أيامه وإعداداته.</div>
+    </div>
+
     <div class="card" id="accCard">
-      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg></span>الحساب<span class="sp" id="accChip">مش مسجل</span></div>
+      <div class="card-h"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg></span>الحساب<span class="sp"><span id="roleChip"></span> <span id="accChip">مش مسجل</span></span></div>
+      <div id="noAdminNote" hidden style="font-size:12.5px;color:#92400e;background:#fef3c7;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.6">المدير لسه ما اتعينش. لحد ما يتعين، الإعدادات (المرتب، مكان الشغل، شهر العمل) مقفولة للكل، وتسجيل الحضور والانصراف شغال عادي.</div>
+      <div id="empNote" hidden style="font-size:12.5px;color:#92400e;background:#fef3c7;border-radius:12px;padding:10px 12px;margin-bottom:12px;line-height:1.6">إنت مسجل كموظف: بتسجل حضورك وانصرافك وتشوف شيتك، أما إعدادات المرتب ومكان الشغل وشهر العمل وتعديل الأيام فبتتظبط من حساب المدير.</div>
       <div id="accOut">
         <p style="margin:0 0 12px;font-size:13.5px;color:#475569;line-height:1.6">سجّل بحسابك، والأيام والرحلات وإعدادات المرتب بتتحفظ في حسابك وتفتح زي ما هي على أي تليفون.</p>
         <div><label class="f">الاسم</label><input class="f" id="accName" type="text" placeholder="اسمك"></div>
@@ -489,7 +502,7 @@ function load(){
   } catch(e){ return JSON.parse(JSON.stringify(DEF)); }
 }
 function save(){
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){}
+  if(!inView()){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
   try { queueSync(); } catch(e){}
 }
 
@@ -772,6 +785,8 @@ function updateCycleJump(){
 function renderAll(){
   try { updateCycleJump(); } catch(e){}
   renderTop(); renderHome(); renderLog(); renderPay(); renderSettings();
+  try { applyRole(); } catch(e){}
+  try { if(isAdmin()) renderEmployees(); } catch(e){}
   $('setupCard').hidden = !!S.settings.work;
   $('locCard').hidden = !S.settings.work;
 }
@@ -913,7 +928,10 @@ function renderTrips(st){
       '<div class="t">' + tripLabel(t.type) + '</div>' +
       '<div class="h">' + fmtNum(amt, 0) + ' ' + cur() + '</div>' +
       '<button class="edit" aria-label="امسح"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
-    row.querySelector('.edit').onclick = function(){
+    var delBtn = row.querySelector('.edit');
+    if(!isAdmin()) delBtn.style.display = 'none';
+    delBtn.onclick = function(){
+      if(!needAdmin()) return;
       S.trips = S.trips.filter(function(x){ return x.id !== t.id; }); save(); renderPay(); toast('تم مسح الرحلة');
     };
     box.appendChild(row);
@@ -964,16 +982,28 @@ function renderSettings(){
 
 /* ================= account & sync (local-first) ================= */
 var SYNC = { signed: false, uid: null, email: '', state: 'off', err: '', lastAt: 0 };
-var SYNCED = { profile: '', days: {}, trips: {} };
+var SYNCED = { profile: '', settings: '', days: {}, trips: {} };
 var syncTimer = null;
 
 function rawSet(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 function accMsg(txt){ var m = $('accMsg'); if(!m) return; m.textContent = txt || ''; m.hidden = !txt; }
 function profileOf(){
-  var s = S.settings;
-  return { name: s.name || '', pay: s.pay || {}, work: s.work || null, radius: s.radius || 150,
-    departDist: s.departDist || 1000, cycle: s.cycle || null, notify: !!s.notify, upd: s.upd || 0 };
+  var p = { name: S.settings.name || '', upd: S.settings.upd || 0 };
+  if(SYNC.email) p.email = SYNC.email;
+  if(ROLE.name === 'admin') p.role = 'admin';
+  return p;
 }
+function settingsOf(){
+  var s = S.settings;
+  return { pay: s.pay || {}, work: s.work || null, radius: s.radius || 150, departDist: s.departDist || 1000,
+    cycle: s.cycle || null, notify: !!s.notify, upd: s.upd || 0 };
+}
+var ROLE = { name: 'guest', uid: null };
+var VIEW = { uid: null, name: '' };
+var SELF = null;
+function isAdmin(){ return ROLE.name === 'admin'; }
+function inView(){ return !!VIEW.uid; }
+function needAdmin(){ if(isAdmin()) return true; toast('ده من حساب المدير بس'); return false; }
 function tripMap(){ var m = {}; (S.trips || []).forEach(function(t){ if(t && t.id) m[t.id] = t; }); return m; }
 function syncState(st){ SYNC.state = st; try { renderAccount(); } catch(e){} }
 function queueSync(){
@@ -983,11 +1013,19 @@ function queueSync(){
 function flushSync(){
   if(!SYNC.signed || !window.FB || !window.FB.ready) return;
   var jobs = [], dirty = false;
-  var p = profileOf(), pj = JSON.stringify(p);
+  var target = VIEW.uid || SYNC.uid;
+  var idn = profileOf(), pj = JSON.stringify(idn);
   if(pj !== SYNCED.profile){
-    p.upd = Date.now(); S.settings.upd = p.upd; dirty = true;
-    SYNCED.profile = JSON.stringify(p);
-    jobs.push(window.FB.putProfile(p));
+    idn.upd = Date.now(); S.settings.upd = idn.upd; dirty = true;
+    SYNCED.profile = JSON.stringify(idn);
+    jobs.push(window.FB.putProfile(idn, target));
+  }
+  if(isAdmin()){
+    var st = settingsOf(), sj = JSON.stringify(st);
+    if(sj !== SYNCED.settings){
+      SYNCED.settings = sj;
+      jobs.push(window.FB.putSettings(st, target));
+    }
   }
   var seen = {};
   Object.keys(S.days || {}).forEach(function(k){
@@ -995,12 +1033,12 @@ function flushSync(){
     if(JSON.stringify(rec) === SYNCED.days[k]) return;
     rec.upd = Date.now(); dirty = true;
     SYNCED.days[k] = JSON.stringify(rec);
-    jobs.push(window.FB.putDay(k, rec));
+    jobs.push(window.FB.putDay(k, rec, target));
   });
   Object.keys(SYNCED.days).forEach(function(k){
     if(seen[k]) return;
     delete SYNCED.days[k]; dirty = true;
-    jobs.push(window.FB.delDay(k));
+    jobs.push(window.FB.delDay(k, target));
   });
   var tm = tripMap(), tseen = {};
   Object.keys(tm).forEach(function(id){
@@ -1008,12 +1046,12 @@ function flushSync(){
     if(JSON.stringify(rec) === SYNCED.trips[id]) return;
     rec.upd = Date.now(); dirty = true;
     SYNCED.trips[id] = JSON.stringify(rec);
-    jobs.push(window.FB.putTrip(id, rec));
+    jobs.push(window.FB.putTrip(id, rec, target));
   });
   Object.keys(SYNCED.trips).forEach(function(id){
     if(tseen[id]) return;
     delete SYNCED.trips[id]; dirty = true;
-    jobs.push(window.FB.delTrip(id));
+    jobs.push(window.FB.delTrip(id, target));
   });
   if(dirty) rawSet();
   if(!jobs.length){ syncState('ok'); return; }
@@ -1026,24 +1064,28 @@ function flushSync(){
   });
 }
 function applyRemote(data){
-  if(!data) return;
+  if(!data || inView()) return;
   var changed = false;
   var rp = data.profile;
   if(rp && typeof rp === 'object'){
     if((rp.upd || 0) > (profileOf().upd || 0)){
-      var s = S.settings;
-      if(typeof rp.name === 'string') s.name = rp.name;
-      if(rp.pay) s.pay = Object.assign({}, s.pay, rp.pay);
-      if(rp.work !== undefined) s.work = rp.work;
-      if(rp.radius) s.radius = rp.radius;
-      if(rp.departDist) s.departDist = rp.departDist;
-      if(rp.period !== undefined && rp.cycle === undefined) s.period = rp.period;
-      if(rp.cycle !== undefined) s.cycle = rp.cycle;
-      if(rp.notify !== undefined) s.notify = !!rp.notify;
-      s.upd = rp.upd || 0;
+      if(typeof rp.name === 'string') S.settings.name = rp.name;
+      S.settings.upd = rp.upd || 0;
       SYNCED.profile = JSON.stringify(profileOf());
       changed = true;
     }
+  }
+  var rs = data.settings;
+  if(rs && typeof rs === 'object' && !isEmployeeRole()){
+    var s = S.settings;
+    if(rs.pay) s.pay = Object.assign({}, s.pay, rs.pay);
+    if(rs.work !== undefined) s.work = rs.work;
+    if(rs.radius) s.radius = rs.radius;
+    if(rs.departDist) s.departDist = rs.departDist;
+    if(rs.cycle !== undefined) s.cycle = rs.cycle;
+    if(rs.notify !== undefined) s.notify = !!rs.notify;
+    SYNCED.settings = JSON.stringify(settingsOf());
+    changed = true;
   }
   var rd = data.days || {};
   Object.keys(rd).forEach(function(k){
@@ -1107,6 +1149,7 @@ function authErrText(e){
 window.hdrAuth = function(user){
   if(!user){
     SYNC.signed = false; SYNC.uid = null; SYNC.email = '';
+    setRole('guest');
     syncState('off'); return;
   }
   if(S.owner && S.owner !== user.uid && (Object.keys(S.days || {}).length || (S.trips || []).length)){
@@ -1121,9 +1164,12 @@ window.hdrAuth = function(user){
   accMsg('');
   syncState('sync');
   if(window.FB && window.FB.ready){
-    window.FB.loadAll().then(function(data){
+    Promise.all([window.FB.loadAll(), window.FB.getRole()]).then(function(res){
+      var data = res[0], r = res[1] || {};
+      setRole(r.isAdmin ? 'admin' : 'employee', r.adminUid || '');
       applyRemote(data);
       flushSync();
+      try { renderAll(); } catch(e){}
     }).catch(function(e){ SYNC.err = (e && (e.code || e.message)) || ''; syncState('err'); });
   }
 };
@@ -1176,6 +1222,7 @@ function openEditor(key){
 }
 function closeEditor(){ $('editBg').classList.remove('show'); editKey = null; }
 function saveEditor(){
+  if(!needAdmin()) return;
   var k = $('editDate').value, tin = $('editIn').value, tout = $('editOut').value;
   if(!k){ toast('اختار التاريخ'); return; }
   if(!tin && !tout){ toast('اكتب ميعاد الحضور على الأقل'); return; }
@@ -1214,6 +1261,7 @@ function getPos(cb){
   navigator.geolocation.getCurrentPosition(ok, err, { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 });
 }
 function setWorkFromHere(){
+  if(!needAdmin()) return;
   toast('بندور على موقعك…');
   getPos(function(err, pos){
     if(err || !pos){
@@ -1238,11 +1286,12 @@ $('btnOut').onclick = function(){ checkOut(true); };
 $('sheetYes').onclick = function(){ if(checkOut(true, $('sheetOut').value) !== false){ $('sheetBg').classList.remove('show'); } };
 $('sheetNo').onclick = snoozeDeparture;
 $('sheetBg').onclick = function(e){ if(e.target === $('sheetBg')) snoozeDeparture(); };
-$('btnAddDay').onclick = function(){ openEditor(null); };
+$('btnAddDay').onclick = function(){ if(!needAdmin()) return; openEditor(null); };
 $('editSave').onclick = saveEditor;
 $('editCancel').onclick = closeEditor;
 $('editBg').onclick = function(e){ if(e.target === $('editBg')) closeEditor(); };
 $('editDel').onclick = function(){
+  if(!needAdmin()) return;
   var k = editKey;
   confirmBox('تمسح اليوم ده؟', 'اليوم ده هيتشال من السجل خالص.', 'امسح', function(){ delete S.days[k]; save(); closeEditor(); renderAll(); toast('تم المسح'); });
 };
@@ -1259,6 +1308,7 @@ function periodMsg(txt){
   m.hidden = !txt;
 }
 function applyCycle(){
+  if(!needAdmin()) return;
   var a = parseInt($('setStartDay').value, 10), b = parseInt($('setEndDay').value, 10);
   if(!(a >= 1 && a <= 31) || !(b >= 1 && b <= 31)){ periodMsg('اكتب يوم من 1 لـ 31'); return; }
   periodMsg('');
@@ -1275,6 +1325,7 @@ function applyCycle(){
   n.onchange = applyCycle;
 });
 $('btnPeriodMonth').onclick = function(){
+  if(!needAdmin()) return;
   S.settings.cycle = { startDay: 1, endDay: 1 };
   S.settings.period = null; S.settings.upd = Date.now();
   periodMsg(''); logOff = 0; payOff = 0;
@@ -1287,6 +1338,7 @@ document.querySelectorAll('#tripSeg button').forEach(function(b){
   b.onclick = function(){ tripType = b.getAttribute('data-tt'); renderTripSeg(); };
 });
 $('tripAdd').onclick = function(){
+  if(!needAdmin()) return;
   var d = $('tripDate').value;
   if(!d){ toast('اختار تاريخ الرحلة'); return; }
   S.trips.push({ id: 't' + Date.now(), date: d, type: tripType });
@@ -1295,6 +1347,7 @@ $('tripAdd').onclick = function(){
 $('tripCancel').onclick = function(){ $('tripBg').classList.remove('show'); };
 $('tripBg').onclick = function(e){ if(e.target === $('tripBg')) $('tripBg').classList.remove('show'); };
 $('btnSavePay').onclick = function(){
+  if(!needAdmin()) return;
   var p = S.settings.pay;
   p.monthly = parseFloat($('setMonthly').value) || 0;
   p.mealPerDay = parseFloat($('setMeal').value) || 0;
@@ -1302,9 +1355,10 @@ $('btnSavePay').onclick = function(){
   p.tripRate = parseFloat($('setTripRate').value) || 0;
   save(); renderSettings(); renderPay(); toast('تم حفظ إعدادات المرتب');
 };
-$('setRadius').onchange = function(){ S.settings.radius = Math.max(50, Math.min(3000, parseInt(this.value, 10) || 150)); save(); renderAll(); };
-$('setDepart').onchange = function(){ S.settings.departDist = Math.max(200, Math.min(10000, parseInt(this.value, 10) || 1000)); save(); renderAll(); };
+$('setRadius').onchange = function(){ if(!needAdmin()) return; S.settings.radius = Math.max(50, Math.min(3000, parseInt(this.value, 10) || 150)); save(); renderAll(); };
+$('setDepart').onchange = function(){ if(!needAdmin()) return; S.settings.departDist = Math.max(200, Math.min(10000, parseInt(this.value, 10) || 1000)); save(); renderAll(); };
 $('swNotify').onclick = async function(){
+  if(!needAdmin()) return;
   S.settings.notify = !S.settings.notify;
   if(S.settings.notify && 'Notification' in window && Notification.permission === 'default'){
     try { await Notification.requestPermission(); } catch(e){}
@@ -1338,6 +1392,94 @@ $('btnInstall').onclick = async function(){
   deferredInstall = null; $('installCard').hidden = true;
 };
 window.addEventListener('appinstalled', function(){ $('installCard').hidden = true; });
+
+
+/* ================= roles, roster, admin view-as ================= */
+function isEmployeeRole(){ return ROLE.name === 'employee'; }
+function applyRole(){
+  var emp = isEmployeeRole();
+  try { document.body.classList.toggle('role-employee', emp); } catch(e){}
+  var chip = $('roleChip');
+  if(chip) chip.textContent = ROLE.name === 'admin' ? 'مدير · ' : (emp ? 'موظف · ' : '');
+  var note = $('empNote'); if(note) note.hidden = !emp;
+  ['setRadius','setDepart','setStartDay','setEndDay','setMonthly','setMeal','setSite','setTripRate','accName'].forEach(function(id){
+    var n = $(id); if(n) n.readOnly = emp;
+  });
+  var vb = $('viewBanner');
+  if(vb){
+    vb.hidden = !inView();
+    if(inView() && $('viewName')) $('viewName').textContent = VIEW.name || VIEW.uid;
+  }
+  var ec = $('empCard'); if(ec) ec.hidden = !isAdmin();
+}
+function setRole(name, adminUid){
+  ROLE.name = name || 'guest';
+  ROLE.adminUid = adminUid === undefined ? ROLE.adminUid : adminUid;
+  var n = $('noAdminNote');
+  if(n) n.hidden = !(SYNC.signed && !ROLE.adminUid);
+  applyRole();
+}
+function renderEmployees(){
+  var box = $('empList');
+  if(!box || !isAdmin() || !window.FB || !window.FB.ready) return;
+  window.FB.listUsers().then(function(list){
+    box.innerHTML = '';
+    var others = (list || []).filter(function(u){ return u.uid !== SYNC.uid; });
+    if($('empCount')) $('empCount').textContent = others.length ? others.length : '';
+    if($('empEmpty')) $('empEmpty').hidden = others.length > 0;
+    others.forEach(function(u){
+      var row = document.createElement('div');
+      row.className = 'item';
+      var left = document.createElement('div');
+      left.className = 'grow';
+      var t = document.createElement('div'); t.className = 't';
+      t.textContent = u.name || u.email || u.uid;
+      var s2 = document.createElement('div'); s2.className = 's';
+      s2.textContent = (u.email || '') + (u.role === 'admin' ? ' · مدير' : '');
+      left.appendChild(t); left.appendChild(s2);
+      var btn = document.createElement('button');
+      btn.className = 'btn ghost sm';
+      btn.textContent = 'افتح الشيت';
+      btn.onclick = function(){ enterView(u.uid, u.name || u.email); };
+      row.appendChild(left); row.appendChild(btn);
+      box.appendChild(row);
+    });
+  }).catch(function(){ toast('مش قادر أجيب قائمة الموظفين'); });
+}
+function enterView(uid, name){
+  if(!isAdmin() || !uid) return;
+  if(!window.FB || !window.FB.ready){ toast('محتاج نت عشان تفتح بيانات موظف'); return; }
+  toast('بيفتح بيانات ' + (name || ''));
+  window.FB.loadUser(uid).then(function(d){
+    if(!d) return;
+    if(!inView()) SELF = { days: S.days, trips: S.trips, settings: S.settings };
+    VIEW.uid = uid;
+    VIEW.name = (d.profile && d.profile.name) || name || uid;
+    S.days = d.days || {};
+    S.trips = d.trips || [];
+    var st = JSON.parse(JSON.stringify(DEF.settings));
+    if(d.settings) st = Object.assign(st, d.settings);
+    if(d.profile && d.profile.name) st.name = d.profile.name;
+    if(d.profile && d.profile.upd) st.upd = d.profile.upd;
+    S.settings = st;
+    SYNCED = { profile: JSON.stringify(profileOf()), settings: JSON.stringify(settingsOf()), days: {}, trips: {} };
+    Object.keys(S.days).forEach(function(k){ SYNCED.days[k] = JSON.stringify(S.days[k]); });
+    (S.trips || []).forEach(function(t){ SYNCED.trips[t.id] = JSON.stringify(t); });
+    logOff = 0; payOff = 0;
+    applyRole(); renderAll(); toast('بتعدل حساب ' + VIEW.name);
+  }).catch(function(e){ toast('مش قادر أفتح بيانات الموظف'); });
+}
+function exitView(){
+  if(!inView()) return;
+  if(SELF){ S.days = SELF.days; S.trips = SELF.trips; S.settings = SELF.settings; }
+  SELF = null; VIEW.uid = null; VIEW.name = '';
+  SYNCED = { profile: '', settings: '', days: {}, trips: {} };
+  logOff = 0; payOff = 0;
+  applyRole(); renderAll(); try { flushSync(); } catch(e){}
+  toast('رجعت لحسابك');
+}
+if($('btnExitView')) $('btnExitView').onclick = exitView;
+if($('btnEmpReload')) $('btnEmpReload').onclick = renderEmployees;
 
 /* ================= boot ================= */
 function tick(){
@@ -1376,7 +1518,7 @@ document.addEventListener('visibilitychange', function(){
 })();
 </script>
 <script type="module">
-/* Firebase: account + cloud sync. Kept separate so a load failure can never break the offline app. */
+/* Firebase: accounts, roles and cloud sync. Kept separate so a load failure can never break the offline app. */
 const FBV = '10.12.5';
 const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
 (async () => {
@@ -1402,28 +1544,69 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
       try { db = fs.getFirestore(app); } catch (e2) { db = null; }
     }
     let uid = null;
-    const userRef = () => fs.doc(db, 'users', uid);
-    const dayRef = (k) => fs.doc(db, 'users', uid, 'days', k);
-    const tripRef = (id) => fs.doc(db, 'users', uid, 'trips', id);
+    const who = (u) => u || uid;
+    const userRef = (u) => fs.doc(db, 'users', who(u));
+    const setRef = (u) => fs.doc(db, 'users', who(u), 'settings', 'main');
+    const dayRef = (k, u) => fs.doc(db, 'users', who(u), 'days', k);
+    const tripRef = (id, u) => fs.doc(db, 'users', who(u), 'trips', id);
+    async function readUser(u) {
+      if (!db) return null;
+      const pSnap = await fs.getDoc(userRef(u));
+      let sSnap = null;
+      try { sSnap = await fs.getDoc(setRef(u)); } catch (e) { sSnap = null; }
+      const dSnap = await fs.getDocs(fs.collection(db, 'users', who(u), 'days'));
+      const tSnap = await fs.getDocs(fs.collection(db, 'users', who(u), 'trips'));
+      const days = {}; dSnap.forEach(d => { days[d.id] = d.data(); });
+      const trips = {}; tSnap.forEach(d => { trips[d.id] = d.data(); });
+      return {
+        profile: pSnap.exists() ? pSnap.data() : null,
+        settings: sSnap && sSnap.exists() ? sSnap.data() : null,
+        days: days, trips: trips
+      };
+    }
     window.FB = {
       ready: !!db,
       signIn: (e, p) => signInWithEmailAndPassword(auth, e, p),
       signUp: (e, p) => createUserWithEmailAndPassword(auth, e, p),
       signOutUser: () => signOut(auth),
-      async loadAll() {
-        if (!db || !uid) return null;
-        const pSnap = await fs.getDoc(userRef());
-        const dSnap = await fs.getDocs(fs.collection(db, 'users', uid, 'days'));
-        const tSnap = await fs.getDocs(fs.collection(db, 'users', uid, 'trips'));
-        const days = {}; dSnap.forEach(d => { days[d.id] = d.data(); });
-        const trips = {}; tSnap.forEach(d => { trips[d.id] = d.data(); });
-        return { profile: pSnap.exists() ? pSnap.data() : null, days: days, trips: trips };
+      loadAll: () => readUser(null),
+      loadUser: (u) => readUser(u),
+      async getRole() {
+        if (!db || !uid) return { isAdmin: false };
+        let adminUid = '';
+        try {
+          const a = await fs.getDoc(fs.doc(db, 'meta', 'admin'));
+          if (a.exists()) adminUid = (a.data() || {}).uid || '';
+        } catch (e) {}
+        return { isAdmin: !!adminUid && adminUid === uid, adminUid: adminUid };
       },
-      putProfile: (p) => fs.setDoc(userRef(), p),
-      putDay: (k, rec) => fs.setDoc(dayRef(k), rec),
-      delDay: (k) => fs.deleteDoc(dayRef(k)),
-      putTrip: (id, rec) => fs.setDoc(tripRef(id), rec),
-      delTrip: (id) => fs.deleteDoc(tripRef(id))
+      async claimAdmin(email) {
+        if (!db || !uid) return false;
+        try {
+          const ref = fs.doc(db, 'meta', 'admin');
+          const cur = await fs.getDoc(ref);
+          const curUid = cur.exists() ? ((cur.data() || {}).uid || '') : '';
+          if (curUid && curUid !== 'reserved') return false;
+          await fs.setDoc(ref, { uid: uid, email: email || '', at: Date.now() });
+          try {
+            await fs.setDoc(userRef(), { name: '', role: 'admin', upd: Date.now() }, { merge: true });
+          } catch (e) {}
+          return true;
+        } catch (e) { return false; }
+      },
+      async listUsers() {
+        if (!db || !uid) return [];
+        const snap = await fs.getDocs(fs.collection(db, 'users'));
+        const out = [];
+        snap.forEach(d => { const v = d.data() || {}; out.push({ uid: d.id, name: v.name || '', role: v.role || '', email: v.email || '' }); });
+        return out;
+      },
+      putProfile: (p, u) => fs.setDoc(userRef(u), p, { merge: true }),
+      putSettings: (s2, u) => fs.setDoc(setRef(u), s2),
+      putDay: (k, rec, u) => fs.setDoc(dayRef(k, u), rec),
+      delDay: (k, u) => fs.deleteDoc(dayRef(k, u)),
+      putTrip: (id, rec, u) => fs.setDoc(tripRef(id, u), rec),
+      delTrip: (id, u) => fs.deleteDoc(tripRef(id, u))
     };
     onAuthStateChanged(auth, (u) => {
       uid = u ? u.uid : null;
