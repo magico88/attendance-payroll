@@ -600,7 +600,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.5</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.6</div>
   </section>
 </div>
 </div>
@@ -804,6 +804,7 @@ function loadBucket(owner){
   } catch(e){ return freshState(); }
 }
 function save(){
+  if(!S.owner && typeof SYNC !== 'undefined' && SYNC.uid) S.owner = SYNC.uid;
   if(!inView()){ try { localStorage.setItem(bucketKey(S.owner), JSON.stringify(S)); } catch(e){} }
   try { queueSync(); } catch(e){}
 }
@@ -1047,7 +1048,7 @@ function evaluate(){
   }
 
   /* بعد عن مكان الشغل: بنسأل مرة واحدة بس في اليوم، وبنفضل نسأل تاني بس لو رجع وخرج تاني */
-  if(d && d.in && !d.out && dist > S.settings.departDist){
+  if(d && d.in && !d.out && !d.departDone && dist > S.settings.departDist){
     var ask = S.departAsk, sameDay = !!(ask && ask.day === t);
     if(!sameDay || ask.state === 'rearm'){
       S.departAsk = {
@@ -1083,7 +1084,7 @@ function checkOut(manual, timeStr){
   } else if(outMs < inMs){
     toast('ميعاد الانصراف قبل الحضور، راجع الميعاد'); return false;
   }
-  d.out = iso; d.outAuto = !manual; d.upd = Date.now();
+  d.out = iso; d.outAuto = !manual; d.departDone = iso; d.upd = Date.now();
   S.pending = null; S.snoozeUntil = 0;
   S.departAsk = { day: t, state: 'done', at: iso, dist: (S.departAsk && S.departAsk.dist) || 0 };
   if(manual) S.locPausedAt = Date.now();
@@ -1093,7 +1094,7 @@ function checkOut(manual, timeStr){
 }
 function renderSheet(){
   var bg = $('sheetBg'), t = today(), d = S.days[t], a = S.departAsk;
-  if(a && a.day === t && a.state === 'asked' && d && d.in && !d.out){
+  if(a && a.day === t && a.state === 'asked' && d && d.in && !d.out && !d.departDone){
     setField('sheetOut', hhmmOf(a.at));
     $('sheetDist').value = fmtNum(Math.round(a.dist || distanceNow() || 0)) + ' متر';
     bg.classList.add('show');
@@ -1849,6 +1850,8 @@ var syncTimer = null;
 function rawSet(){
   /* في وضع «بتعدل حساب موظف» الحالة بتبقى حالة الموظف، فمينفعش تتكتب في ملف المدير */
   if(inView()) return;
+  /* الجلسة بقت معروفة؟ المفتاح يتبعها على طول، مفيش كتابة في دفتر الزائر */
+  if(!S.owner && typeof SYNC !== 'undefined' && SYNC.uid) S.owner = SYNC.uid;
   try { localStorage.setItem(bucketKey(S.owner), JSON.stringify(S)); } catch(e){}
 }
 function accMsg(txt){ var m = $('accMsg'); if(!m) return; m.textContent = txt || ''; m.hidden = !txt; }
@@ -1902,13 +1905,16 @@ function flushSync(){
     SYNCED.place = JSON.stringify(pl);
     jobs.push(window.FB.putPlace(pl, target));
   }
-  var seen = {};
+  var seen = {}, dayJobs = [];
   Object.keys(S.days || {}).forEach(function(k){
     var rec = S.days[k]; seen[k] = 1;
     if(JSON.stringify(rec) === SYNCED.days[k]) return;
+    var prev = SYNCED.days[k];
     rec.upd = Date.now(); dirty = true;
     SYNCED.days[k] = JSON.stringify(rec);
-    jobs.push(window.FB.putDay(k, rec, target));
+    var p = window.FB.putDay(k, rec, target);
+    dayJobs.push({ k: k, p: p, prev: prev });
+    jobs.push(p);
   });
   Object.keys(SYNCED.days).forEach(function(k){
     if(seen[k]) return;
@@ -1934,8 +1940,13 @@ function flushSync(){
   Promise.all(jobs).then(function(){
     SYNC.lastAt = Date.now(); SYNC.err = ''; syncState('ok');
   }).catch(function(e){
+    /* اليوم اللي ماراحش للسيرفر يرجع «مش مرفوع» عشان يتحاول تاني */
+    dayJobs.forEach(function(j){
+      if(j.prev === undefined) delete SYNCED.days[j.k]; else SYNCED.days[j.k] = j.prev;
+    });
     SYNC.err = (e && (e.code || e.message)) || '';
     syncState(navigator.onLine ? 'err' : 'off');
+    clearTimeout(syncTimer); syncTimer = setTimeout(function(){ try { flushSync(); } catch(e2){} }, 8000);
   });
 }
 function applyRemote(data){
@@ -1988,6 +1999,8 @@ function applyRemote(data){
   /* تعديل لسه ما اترفعش للسيرفر: السحب مايدهسوش أبدًا */
   var localPending = function(k){
     var L = S.days[k];
+    /* انصراف مسجل على الجهاز والسيرفر مش شايفه: المحلي هو الصح ومينفعش يتمسح */
+    if(L && (L.out || L.departDone) && rd[k] && !rd[k].out && !rd[k].departDone) return true;
     return !!(L && JSON.stringify(L) !== SYNCED.days[k]);
   };
   Object.keys(rd).forEach(function(k){
@@ -2000,6 +2013,7 @@ function applyRemote(data){
   Object.keys(SYNCED.days).forEach(function(k){
     if(rd[k]) return;
     var L = S.days[k];
+    if(L && (L.out || L.departDone)) return;
     if(L && JSON.stringify(L) === SYNCED.days[k]){ delete S.days[k]; delete SYNCED.days[k]; changed = true; }
   });
   var rt = asTripMap(data.trips), cur = tripMap();
@@ -3052,8 +3066,8 @@ document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 /* ================= auto update ================= */
-var CURVER = '4.5';
-var BUILD = '20261213T174500';
+var CURVER = '4.6';
+var BUILD = '20261213T180000';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
