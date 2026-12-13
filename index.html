@@ -600,7 +600,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.6</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.6.1</div>
   </section>
 </div>
 </div>
@@ -1053,7 +1053,7 @@ function evaluate(){
     if(!sameDay || ask.state === 'rearm'){
       S.departAsk = {
         day: t, state: 'asked', dist: Math.round(dist),
-        at: (S.lastInside && S.lastInside.day === t) ? S.lastInside.at : d.in
+        at: (S.lastInside && S.lastInside.day === t) ? S.lastInside.at : new Date().toISOString()
       };
       save();
       notify('هل غادرت العمل؟', 'إنت على بعد ' + fmtNum(Math.round(dist)) + ' متر من مكان الشغل. أكد الانصراف أو سجّل ميعاده.');
@@ -1076,9 +1076,14 @@ function checkOut(manual, timeStr){
     if(op.length){ t = op[op.length - 1]; d = S.days[t]; }
   }
   if(!d || !d.in){ toast('مفيش حضور مسجل'); return; }
-  var iso = timeStr ? isoOf(t, timeStr) : new Date().toISOString();
+  var typed = (timeStr && isoOf(t, timeStr)) ? timeStr : '';
+  if(typed && hhmmOf(d.in) === typed){
+    toast('الميعاد ده نفس ميعاد الحضور — ظبطه أو اختار «لسه في الشغل»');
+    return false;
+  }
+  var iso = typed ? isoOf(t, typed) : new Date().toISOString();
   var inMs = new Date(d.in).getTime(), outMs = new Date(iso).getTime();
-  if(outMs <= inMs && timeStr){
+  if(outMs <= inMs && typed){
     iso = new Date(outMs + 86400000).toISOString();
     d.outNextDay = true;
   } else if(outMs < inMs){
@@ -3066,8 +3071,8 @@ document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 /* ================= auto update ================= */
-var CURVER = '4.6';
-var BUILD = '20261213T180000';
+var CURVER = '4.6.1';
+var BUILD = '20261213T181500';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
