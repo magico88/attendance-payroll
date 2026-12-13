@@ -273,6 +273,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       <div class="dist"><span class="big" id="locDist">—</span><span class="unit">متر من الشغل</span><span class="tag out" id="locTag">—</span></div>
       <div class="bar"><i id="locBar" style="width:0%"></i></div>
       <div class="legend"><span>مكان الشغل</span><span id="locLimit">إشعار على بعد 1 كم</span></div>
+      <div id="locWin" style="font-size:11.5px;color:#94a3b8;margin-top:6px;text-align:center"></div>
     </div>
 
     <div class="row2" style="margin-bottom:12px">
@@ -390,7 +391,20 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div><label class="f">نطاق الحضور (متر)</label><input class="f" id="setRadius" type="number" inputmode="numeric" min="50" max="3000" step="10"></div>
         <div><label class="f">مسافة الإشعار (متر)</label><input class="f" id="setDepart" type="number" inputmode="numeric" min="200" max="10000" step="100"></div>
       </div>
-      <button class="btn ghost sm" id="btnSetWork2" style="margin-top:10px">أعد تحديد المكان من موقعي</button>
+      <div class="setrow" style="margin-top:12px;border-top:1px solid #f1f5f9;padding-top:12px">
+        <div class="lbl"><div class="t">اللوكيشن بمواعيد</div><div class="s">يشتغل في الفترتين اللي تحت بس</div></div>
+        <button class="sw" id="swWin" aria-label="مواعيد اللوكيشن"></button>
+      </div>
+      <div class="row2" style="margin-top:10px">
+        <div><label class="f">الفترة الأولى من</label><input class="f" id="winA1" type="time" dir="ltr"></div>
+        <div><label class="f">لـ</label><input class="f" id="winA2" type="time" dir="ltr"></div>
+      </div>
+      <div class="row2" style="margin-top:10px">
+        <div><label class="f">الفترة التانية من</label><input class="f" id="winB1" type="time" dir="ltr"></div>
+        <div><label class="f">لـ</label><input class="f" id="winB2" type="time" dir="ltr"></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6">بره الفترتين التطبيق بيقفل اللوكيشن لوحده. وأول ما تأكد الانصراف، اللوكيشن بيقفل لحد الفترة اللي بعدها.</div>
+      <button class="btn ghost sm" id="btnSetWork2" style="margin-top:12px">أعد تحديد المكان من موقعي</button>
     </div>
 
     <div class="card">
@@ -476,7 +490,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.7</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.8</div>
   </section>
 </div>
 </div>
@@ -565,9 +579,10 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 var KEY = 'hdr.attendance.v1';
 var DEF = {
   settings: { name: '', upd: 0, placeUpd: 0, work: null, radius: 150, departDist: 1000, notify: true, period: null, cycle: null,
+    winOn: true, windows: [{ from: '08:00', to: '09:00' }, { from: '16:45', to: '22:00' }],
     pay: { monthly: 0, mealPerDay: 0, sitePerDay: 0, tripRate: 0, weekdays: [0,1,2,3,4],
       stdHours: 8, daysPerMonth: 26, otMult: 1.5, hourly: 0, breakMin: 60 } },
-  days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home', owner: null
+  days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home', owner: null, locPausedAt: 0
 };
 var S = load();
 function load(){
@@ -592,6 +607,7 @@ function load(){
       out.pending = s.pending || null;
       out.snoozeUntil = s.snoozeUntil || 0;
       out.fix = s.fix || null;
+      out.locPausedAt = s.locPausedAt || 0;
     }
     return out;
   } catch(e){ return JSON.parse(JSON.stringify(DEF)); }
@@ -681,6 +697,52 @@ async function notify(title, body){
 
 /* ================= geolocation ================= */
 var watchId = null, geoState = 'idle';
+/* ===== location windows: the watcher only runs inside the set periods ===== */
+var DEF_WINDOWS = [{ from: '08:00', to: '09:00' }, { from: '16:45', to: '22:00' }];
+function hhmmMin(t){
+  var p = String(t || '').split(':');
+  if(p.length < 2) return null;
+  var h = parseInt(p[0], 10), m = parseInt(p[1], 10);
+  if(!isFinite(h) || !isFinite(m)) return null;
+  return h * 60 + m;
+}
+function winList(){
+  var w = S.settings.windows;
+  return (w && w.length) ? w : DEF_WINDOWS;
+}
+function winText(){
+  return winList().filter(function(w){ return hhmmMin(w.from) !== null && hhmmMin(w.to) !== null; })
+    .map(function(w){ return w.from + ' – ' + w.to; }).join(' · ');
+}
+function winState(){
+  if(!S.settings.winOn) return { active: true, always: true };
+  var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+  var ws = winList(), paused = S.locPausedAt || 0, hit = null;
+  for(var i = 0; i < ws.length; i++){
+    var f = hhmmMin(ws[i].from), t = hhmmMin(ws[i].to);
+    if(f === null || t === null || f === t) continue;
+    var inside = (t > f) ? (m >= f && m < t) : (m >= f || m < t);
+    if(!inside) continue;
+    var st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(f / 60), f % 60, 0, 0).getTime();
+    var en = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(t / 60), t % 60, 0, 0).getTime();
+    if(t <= f) en += 86400000;
+    // a confirmed departure switches tracking off for the rest of that period
+    if(paused && paused >= st && paused < en) continue;
+    hit = ws[i];
+  }
+  return { active: !!hit, win: hit };
+}
+function stopWatch(reason){
+  if(watchId !== null){ try { navigator.geolocation.clearWatch(watchId); } catch(e){} watchId = null; }
+  geoState = reason || 'idle';
+  renderLive();
+}
+function syncWatch(){
+  var st = winState();
+  if(!st.active){ if(watchId !== null || geoState === 'ok' || geoState === 'waiting') stopWatch('idle'); return false; }
+  if(watchId === null) startWatch();
+  return true;
+}
 function startWatch(){
   if(!navigator.geolocation){ geoState = 'unsupported'; renderAll(); return; }
   if(watchId !== null){ try { navigator.geolocation.clearWatch(watchId); } catch(e){} }
@@ -738,6 +800,7 @@ function openDays(){
 }
 /* ================= attendance logic ================= */
 function evaluate(){
+  if(!winState().active) return;
   var w = S.settings.work, dist = distanceNow();
   if(!w || dist === null) return;
   var t = today(), d = S.days[t];
@@ -783,7 +846,9 @@ function checkOut(manual, timeStr){
     toast('ميعاد الانصراف قبل الحضور، راجع الميعاد'); return false;
   }
   d.out = iso; d.outAuto = !manual;
-  S.pending = null; S.snoozeUntil = 0; save(); renderAll();
+  S.pending = null; S.snoozeUntil = 0;
+  if(manual) S.locPausedAt = Date.now();
+  save(); try { syncWatch(); } catch(e){} renderAll();
   toast('تم تسجيل الانصراف — ' + fmtTime(iso));
   return true;
 }
@@ -947,7 +1012,8 @@ function renderAll(){
 function renderTop(){
   var p = $('topPill'), d = S.days[today()];
   var cls = 'off', txt = 'مش متصل';
-  if(geoState === 'ok'){ cls = 'on'; txt = 'اللوكيشن شغال'; }
+  if(geoState === 'idle'){ cls = 'off'; txt = 'اللوكيشن بره المواعيد'; }
+  else if(geoState === 'ok'){ cls = 'on'; txt = 'اللوكيشن شغال'; }
   else if(geoState === 'waiting'){ cls = 'warn'; txt = 'بندور على موقعك'; }
   else if(geoState === 'denied'){ cls = 'err'; txt = 'اللوكيشن مقفول'; }
   else if(geoState === 'error'){ cls = 'warn'; txt = 'مش لاقي إشارة'; }
@@ -1009,6 +1075,7 @@ function renderHome(){
       $('locAcc').textContent = S.fix ? 'دقة ' + fmtNum(S.fix.acc) + ' م' : '—';
     }
     $('locLimit').textContent = 'إشعار على بعد ' + fmtNum(S.settings.departDist) + ' م';
+    if($('locWin')) $('locWin').textContent = S.settings.winOn ? ('بيشتغل: ' + winText()) : 'شغال طول اليوم';
   }
 
   // open day from an earlier date
@@ -1170,6 +1237,12 @@ function renderSettings(){
     $('setWorkName').textContent = s.work.label || 'مكان الشغل';
     $('setWorkCoords').textContent = s.work.lat.toFixed(5) + ' , ' + s.work.lon.toFixed(5);
   }
+  var wl = winList();
+  setField('winA1', (wl[0] && wl[0].from) || '');
+  setField('winA2', (wl[0] && wl[0].to) || '');
+  setField('winB1', (wl[1] && wl[1].from) || '');
+  setField('winB2', (wl[1] && wl[1].to) || '');
+  if($('swWin')) $('swWin').classList.toggle('on', !!s.winOn);
   setField('setRadius', s.radius);
   setField('setDepart', s.departDist);
   setField('setMonthly', p.monthly || '');
@@ -1216,7 +1289,8 @@ function settingsOf(){
 }
 function placeOf(){
   var s = S.settings;
-  return { work: s.work || null, radius: s.radius || 150, departDist: s.departDist || 1000, upd: s.placeUpd || 0 };
+  return { work: s.work || null, radius: s.radius || 150, departDist: s.departDist || 1000,
+    winOn: (s.winOn !== false), windows: s.windows || DEF_WINDOWS, upd: s.placeUpd || 0 };
 }
 var ROLE = { name: 'guest', uid: null };
 var VIEW = { uid: null, name: '' };
@@ -1316,6 +1390,8 @@ function applyRemote(data){
     if(rpl.work !== undefined) sp.work = rpl.work;
     if(rpl.radius) sp.radius = rpl.radius;
     if(rpl.departDist) sp.departDist = rpl.departDist;
+    if(rpl.winOn !== undefined) sp.winOn = !!rpl.winOn;
+    if(rpl.windows !== undefined) sp.windows = rpl.windows;
     sp.placeUpd = rpl.upd || 0;
     SYNCED.place = JSON.stringify(placeOf());
     changed = true;
@@ -1686,6 +1762,26 @@ $('btnSavePay').onclick = function(){
     save(); renderHourlyBox(); renderPay(); toast('سعر الساعة رجع للحساب التلقائي');
   };
 })();
+function commitWindows(){
+  var w = winList().slice();
+  while(w.length < 2) w.push({ from: '', to: '' });
+  w[0] = { from: $('winA1').value || '', to: $('winA2').value || '' };
+  w[1] = { from: $('winB1').value || '', to: $('winB2').value || '' };
+  S.settings.windows = w;
+  S.settings.placeUpd = Date.now();
+  save(); try { syncWatch(); } catch(e){} renderLive(); renderSettings();
+}
+['winA1','winA2','winB1','winB2'].forEach(function(id){
+  var el = $(id); if(!el) return;
+  el.addEventListener('change', function(){ markTyping(el); commitWindows(); });
+});
+if($('swWin')) $('swWin').onclick = function(){
+  S.settings.winOn = !S.settings.winOn;
+  S.settings.placeUpd = Date.now();
+  save(); try { syncWatch(); } catch(e){}
+  renderSettings(); renderLive();
+  toast(S.settings.winOn ? ('اللوكيشن شغال في: ' + winText()) : 'اللوكيشن شغال طول اليوم');
+};
 function commitPlaceField(el, key, lo, hi, dflt){
   markTyping(el);
   if(!isAdmin()) return;
@@ -1991,8 +2087,9 @@ function tick(){
 }
 setInterval(tick, 1000);
 setInterval(function(){ evaluate(); renderTop(); }, 60000);
+setInterval(function(){ try { syncWatch(); } catch(e){} }, 30000);
 document.addEventListener('visibilitychange', function(){
-  if(!document.hidden){ startWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
+  if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 (function boot(){
   // service worker first, so a later failure can never stop offline mode
@@ -2008,7 +2105,7 @@ document.addEventListener('visibilitychange', function(){
   } catch(e){}
   try { renderAll(); } catch(e){}
   try { if(S.pending){ renderSheet(); } } catch(e){}
-  try { startWatch(); } catch(e){}
+  try { syncWatch(); } catch(e){}
   try {
     if(S.settings.notify && 'Notification' in window && Notification.permission === 'default'){
       setTimeout(function(){ try { Notification.requestPermission(); } catch(e){} }, 1500);
