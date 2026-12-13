@@ -181,6 +181,52 @@ nav.tabs{flex:0 0 auto;z-index:30;background:rgba(255,255,255,.98);backdrop-filt
 body.role-employee [data-admin-only]{display:none!important}
 body.role-employee input[readonly]{background:#f1f5f9;color:#475569}
 h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;letter-spacing:.2px}
+
+/* ===== sheet polish ===== */
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row3 .btn{padding:11px 6px;font-size:12.5px;gap:5px}
+.row3 .btn svg{width:15px;height:15px}
+.stat .s{background:linear-gradient(180deg,#fbfdff,#f5f9fc);border:1px solid #e8eef5;border-radius:16px;padding:12px 13px}
+.stat .s .k{font-size:11px;letter-spacing:.1px}
+.stat .s .v{font-size:22px;letter-spacing:-.3px}
+#logList{margin-top:4px}
+#logList .day{display:grid;grid-template-columns:64px minmax(0,1fr) auto 26px;align-items:center;gap:8px;padding:12px 2px;border-bottom:1px solid #f1f5f9}
+#logList .day:last-child{border-bottom:none}
+#logList .day .d .n{font-size:13.5px;font-weight:800;color:var(--ink);white-space:nowrap}
+#logList .day .d .w{font-size:10.5px;color:#94a3b8;font-weight:700;margin-top:1px}
+#logList .day .t{display:flex;flex-direction:column;gap:2px;font-size:12.5px;font-weight:800;color:#1e293b;min-width:0}
+#logList .day .t .row{display:flex;align-items:center;gap:5px;line-height:1.35;white-space:nowrap}
+#logList .day .t .lbl{font-size:10.5px;color:#94a3b8;font-weight:700;min-width:20px}
+#logList .day .t .sep{color:#cbd5e1;margin:0 1px;font-weight:400}
+#logList .day .t .open{color:#b45309;font-size:12.5px}
+#logList .day .h{font-size:12px;font-weight:800;color:var(--primary-dark);background:var(--primary-soft);border:1px solid #cdeadf;padding:5px 9px;border-radius:9px;white-space:nowrap}
+#logList .day .h.open{background:var(--amber-soft);border-color:#fde68a;color:#92400e}
+#logList .day .edit{width:26px;height:26px;border-radius:9px;background:#f8fafc;border:1px solid #eef2f7;display:inline-flex;align-items:center;justify-content:center;padding:0;color:#94a3b8}
+#logList .day .edit svg{width:14px;height:14px}
+#logList .day .src{margin:0}
+#logList .day .src svg{width:14px;height:14px}
+.leaveTag{display:inline-flex;align-items:baseline;gap:6px;color:#7c3aed;font-weight:800;font-size:13px}
+.leaveTag em{font-size:10.5px;color:#94a3b8;font-weight:700;font-style:normal}
+.legend{display:flex;gap:16px;align-items:center;justify-content:center;padding:11px 0 1px;font-size:11px;color:#94a3b8;font-weight:700}
+.legend i{display:inline-flex;align-items:center;gap:4px;font-style:normal}
+.legend svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.legend .loc{color:var(--primary-dark)}
+#payMoney{margin-top:2px}
+#payMoney .sect{font-size:11px;font-weight:800;color:#94a3b8;margin:15px 2px 5px;letter-spacing:.2px}
+#payMoney .sect:first-child{margin-top:4px}
+#payMoney .line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px;font-size:13.5px;border-bottom:1px solid #f4f7fa}
+#payMoney .line .k{color:#475569;font-weight:700;flex:1;line-height:1.5;min-width:0}
+#payMoney .line .v{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink);min-width:76px;text-align:left}
+#payMoney .line.info{background:#f8fafc;border:1px solid #eef2f7;border-radius:11px;padding:8px 11px;margin:5px 0;font-size:12px;border-bottom:none}
+#payMoney .line.info .k{color:#64748b;font-weight:600}
+#payMoney .line.info .v{color:#334155;font-weight:700;font-size:12px;min-width:0}
+#payMoney .total{margin-top:14px;background:linear-gradient(135deg,#e9f7f2,#d7f0e7);border:1px solid #c3e9db;border-radius:16px;padding:15px 16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+#payMoney .total .k{font-size:14px;color:var(--primary-dark)}
+#payMoney .total .v{font-size:23px;letter-spacing:-.4px;color:var(--primary-dark)}
+#payMoney .total .v small{font-size:12px;font-weight:800;margin-inline-start:4px;opacity:.75}
+#btnCycleJump{font-size:12.5px!important;font-weight:700!important;padding:10px 12px!important}
+#tripList .day{padding:12px 2px}
+#tripList .day .h{background:var(--primary-soft);border:1px solid #cdeadf;color:var(--primary-dark)}
 </style>
 </head>
 <body>
@@ -265,17 +311,18 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div class="s"><div class="k">أيام الحضور</div><div class="v" id="logDays">0</div></div>
         <div class="s"><div class="k">إجمالي الساعات</div><div class="v" id="logHours">0<small>س</small></div></div>
       </div>
-      <div class="row2" style="margin-top:12px">
-        <button class="btn line" id="btnExportLog"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>تصدير CSV</button>
-        <button class="btn ghost" id="btnShareLog">مشاركة</button>
+      <div class="row3" style="margin-top:12px">
+        <button class="btn line" id="btnExportLog"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>CSV</button>
+        <button class="btn ghost" id="btnPrintLog"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2"/><rect x="8" y="14" width="8" height="7"/></svg>PDF</button>
+        <button class="btn ghost" id="btnShareLog"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.4 10.8 15.6 6.4M8.4 13.2l7.2 4.4"/></svg>مشاركة</button>
       </div>
-      <button class="btn ghost" id="btnPrintLog" style="margin-top:9px"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2"/><rect x="8" y="14" width="8" height="7"/></svg>حفظ PDF</button>
       <div class="list" id="logList"></div>
       <div id="logEmpty" class="empty" hidden>
         <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
         مفيش أيام مسجلة في الشهر ده
       </div>
-      <button class="btn line" id="btnAddDay" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف يوم بإيدك</button>
+      <div class="legend"><i class="loc"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>لوكيشن</i><i><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>يدوي</i></div>
+      <button class="btn line" id="btnAddDay" style="margin-top:10px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف يوم بإيدك</button>
     </div>
   </section>
 
@@ -429,7 +476,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.6</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.7</div>
   </section>
 </div>
 </div>
@@ -887,7 +934,7 @@ function updateCycleJump(){
   var t = $('cycleJumpTxt');
   if(!t) return;
   var c = cycleOf(), p = periodFor(payOff || 0);
-  t.textContent = 'شهر العمل: من ' + c.startDay + ' لـ ' + c.endDay + ' · ' + periodLabel(p) + ' · تعديل';
+  t.textContent = 'شهر العمل: ' + c.startDay + ' ← ' + c.endDay + ' · ' + periodLabel(p);
 }
 function renderAll(){
   try { updateCycleJump(); } catch(e){}
@@ -987,8 +1034,9 @@ function renderLog(){
     var row = document.createElement('div'); row.className = 'day';
     var openTag = !d.out ? '<span class="open">لسه</span>' : (fmtTime(d.out) + srcIcon(d.outAuto, d.outFix));
     var times = (d.leave && !d.in)
-      ? '<span style="color:#7c3aed;font-weight:800">إجازة</span> <span style="font-size:11.5px;color:#94a3b8;font-weight:600">على الأجر الأساسي بس</span>'
-      : (fmtTime(d.in) + srcIcon(d.inAuto, d.inFix) + '<span class="sep">←</span>' + openTag);
+      ? '<span class="leaveTag">إجازة<em>على الأجر الأساسي بس</em></span>'
+      : ('<span class="row"><span class="lbl">من</span><span>' + fmtTime(d.in) + '</span>' + srcIcon(d.inAuto, d.inFix) + '</span>' +
+         '<span class="row"><span class="lbl">إلى</span>' + (d.out ? ('<span>' + fmtTime(d.out) + '</span>' + srcIcon(d.outAuto, d.outFix)) : '<span class="open">لسه في الشغل</span>') + '</span>');
     row.innerHTML =
       '<div class="d"><div class="n">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div><div class="w">' + AR_DAYS[dd.getDay()] + '</div></div>' +
       '<div class="t">' + times + '</div>' +
@@ -1009,6 +1057,7 @@ function renderPay(){
   $('payExpected').textContent = fmtNum(st.expected);
   $('paySetupCard').hidden = st.configured;
   var box = $('payMoney'), rows = [];
+  rows.push(['#sect', 'المرتب والبدلات']);
   rows.push(['المرتب الشهري الثابت', fmtNum(st.base, 0) + ' ' + cur()]);
   rows.push(['بدل وجبة · ' + st.days + ' يوم × ' + fmtNum(pay.mealPerDay, 0), fmtNum(st.meal, 0) + ' ' + cur()]);
   rows.push(['بدل طبيعة موقع · ' + st.days + ' يوم × ' + fmtNum(pay.sitePerDay, 0), fmtNum(st.site, 0) + ' ' + cur()]);
@@ -1016,26 +1065,30 @@ function renderPay(){
     var tripsTxt = st.units ? (' · ' + fmtNum(st.units, st.units % 1 ? 1 : 0) + ' رحلة') : '';
     rows.push(['بدل سفر' + tripsTxt + ' × ' + fmtNum(pay.tripRate, 0), fmtNum(st.travel, 0) + ' ' + cur()]);
   } else rows.push(['بدل سفر', 'لسه محددش']);
-  if(st.hourly > 0){
-    rows.push(['سعر الساعة' + (st.hourlyManual ? ' · يدوي' : ' · ' + fmtNum(pay.monthly, 0) + ' ÷ ' + fmtNum(st.hourlyDays, 0) + ' ÷ ' + fmtNum(st.hourlyStd, st.hourlyStd % 1 ? 1 : 0)), fmtNum(st.hourly, 2) + ' ' + cur()]);
-  }
   if(st.leaveDays > 0){
-    rows.push(['أيام إجازة · ' + st.leaveDays + ' يوم', 'على الأجر الأساسي بس']);
+    rows.push(['أيام إجازة · ' + st.leaveDays + ' يوم', 'على الأجر الأساسي بس', 'info']);
   }
+  rows.push(['#sect', 'الساعات']);
   if(st.breakH > 0 && st.days > 0){
-    rows.push(['ساعات بعد الراحة · ' + st.days + ' يوم × ' + fmtNum(st.breakMin, 0) + ' دقيقة', fmtNum(st.totalNet, 1) + ' ساعة']);
+    rows.push(['ساعات بعد الراحة · ' + st.days + ' يوم × ' + fmtNum(st.breakMin, 0) + ' دقيقة', fmtNum(st.totalNet, 1) + ' ساعة', 'info']);
+  }
+  if(st.hourly > 0){
+    rows.push(['سعر الساعة' + (st.hourlyManual ? ' · يدوي' : ' · ' + fmtNum(pay.monthly, 0) + ' ÷ ' + fmtNum(st.hourlyDays, 0) + ' ÷ ' + fmtNum(st.hourlyStd, st.hourlyStd % 1 ? 1 : 0)), fmtNum(st.hourly, 2) + ' ' + cur(), 'info']);
   }
   if(st.hourly > 0 && st.otHours > 0){
-    rows.push(['ساعات إضافية · ' + fmtNum(st.otHours, 1) + ' ساعة × ' + fmtNum(st.hourly, 2) + ' × ' + fmtNum(st.otMult, 1), fmtNum(st.overtime, st.overtime % 1 ? 2 : 0) + ' ' + cur()]);
+    rows.push(['ساعات إضافية · ' + fmtNum(st.otHours, 1) + ' ساعة × ' + fmtNum(st.otMult, 1), fmtNum(st.overtime, st.overtime % 1 ? 2 : 0) + ' ' + cur()]);
   } else if(st.hourly > 0){
     rows.push(['ساعات إضافية · 0 ساعة × ' + fmtNum(st.otMult, 1), '0 ' + cur()]);
   } else {
     rows.push(['ساعات إضافية', 'حدد المرتب وساعات اليوم']);
   }
-  if(st.rows.some(function(r){ return r.open; })) rows.push(['فيه يوم لسه مفتوح', 'محسوب لحد دلوقتي']);
-  var html = rows.map(function(r){ return '<div class="line"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>'; }).join('');
-  html += '<div class="total"><span class="k">الصافي</span><span class="v">' + fmtNum(st.net, 0) + '<small>' + cur() + '</small></span></div>';
-  box.innerHTML = html;
+  if(st.rows.some(function(r){ return r.open; })) rows.push(['فيه يوم لسه مفتوح', 'محسوب لحد دلوقتي', 'info']);
+  var html = rows.map(function(r){
+    if(r[0] === '#sect') return '<div class="sect">' + r[1] + '</div>';
+    var cls = (r[2] === 'info') ? ' info' : '';
+    return '<div class="line' + cls + '"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>';
+  }).join('');
+  html += '<div class="total"><span class="k">الصافي</span><span class="v">' + fmtNum(st.net, 0) + '<small>' + cur() + '</small></span></div>';  box.innerHTML = html;
   $('payTravelNote').hidden = !st.travelUnset;
   renderTrips(st);
   $('payNext').disabled = (periodFor(payOff + 1).start > today());
