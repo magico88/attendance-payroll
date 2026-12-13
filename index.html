@@ -543,7 +543,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.0</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.1</div>
   </section>
 </div>
 </div>
@@ -1705,7 +1705,11 @@ var SYNC = { signed: false, uid: null, email: '', state: 'off', err: '', lastAt:
 var SYNCED = { profile: '', settings: '', place: '', days: {}, trips: {} };
 var syncTimer = null;
 
-function rawSet(){ try { localStorage.setItem(bucketKey(S.owner), JSON.stringify(S)); } catch(e){} }
+function rawSet(){
+  /* في وضع «بتعدل حساب موظف» الحالة بتبقى حالة الموظف، فمينفعش تتكتب في ملف المدير */
+  if(inView()) return;
+  try { localStorage.setItem(bucketKey(S.owner), JSON.stringify(S)); } catch(e){}
+}
 function accMsg(txt){ var m = $('accMsg'); if(!m) return; m.textContent = txt || ''; m.hidden = !txt; }
 function profileOf(){
   var p = { name: S.settings.name || '', upd: S.settings.upd || 0 };
@@ -1810,7 +1814,10 @@ function applyRemote(data){
     }
   }
   var rs = data.settings;
-  if(rs && typeof rs === 'object' && (rs.upd || 0) >= (S.settings.upd || 0)){
+  /* لو المرتب المحلي فاضي والسيرفر فيه مرتب، السيرفر هو الصح (إصلاح تلقائي) */
+  var localNoPay = !(S.settings.pay && S.settings.pay.monthly > 0);
+  var remoteHasPay = !!(rs && rs.pay && rs.pay.monthly > 0);
+  if(rs && typeof rs === 'object' && ((rs.upd || 0) >= (S.settings.upd || 0) || (localNoPay && remoteHasPay))){
     var s = S.settings;
     if(rs.pay) s.pay = Object.assign({}, s.pay, asPayMap(rs.pay));
     /* بنقبل شهر العمل من السيرفر لو النسخة الجديدة (2)، وإلا بيفضل 16 → 15 */
