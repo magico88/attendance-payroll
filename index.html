@@ -313,7 +313,8 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div><label class="f">بداية الفترة</label><input class="f" id="setStart" type="date"></div>
         <div><label class="f">نهاية الفترة</label><input class="f" id="setEnd" type="date"></div>
       </div>
-      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">الفترة دي هي اللي شيت الحضور وشيت المرتب بيحسبوا عليها، مش الشهر الميلادي.</div>
+      <div id="periodMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px"></div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">أي يوم في أي شهر: تقدر تخليها من 26 الشهر ده لـ 25 الشهر الجاي، أو أي تواريخ تحبها. شيت الحضور وشيت المرتب بيمشوا على التواريخ دي بالظبط.</div>
       <button class="btn ghost sm" id="btnPeriodMonth" style="margin-top:10px">رجّعها للشهر الحالي</button>
     </div>
 
@@ -646,11 +647,18 @@ function basePeriod(){
   if(p && p.start && p.end && p.end >= p.start) return { start: p.start, end: p.end };
   return monthPeriod();
 }
+function addMonths(k, n){
+  var d = new Date(k + 'T12:00:00'), day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + n);
+  var last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return dkey(d);
+}
 function periodFor(off){
   var b = basePeriod();
   if(!off) return b;
-  var len = daysBetween(b.start, b.end).length;
-  return { start: addDays(b.start, off * len), end: addDays(b.end, off * len) };
+  // move one calendar month at a time, keeping his day-of-month, so 26->25 stays 26->25
+  return { start: addMonths(b.start, off), end: addMonths(b.end, off) };
 }
 function periodLabel(p){
   var a = new Date(p.start + 'T12:00:00'), b = new Date(p.end + 'T12:00:00');
@@ -869,8 +877,10 @@ function renderSettings(){
   if(document.activeElement !== $('setSite')) $('setSite').value = p.sitePerDay || '';
   if(document.activeElement !== $('setTripRate')) $('setTripRate').value = p.tripRate || '';
   var bp = basePeriod();
-  if(document.activeElement !== $('setStart')) $('setStart').value = bp.start;
-  if(document.activeElement !== $('setEnd')) $('setEnd').value = bp.end;
+  if(!periodDirty){
+    if(document.activeElement !== $('setStart')) $('setStart').value = bp.start;
+    if(document.activeElement !== $('setEnd')) $('setEnd').value = bp.end;
+  }
   $('periodHint').textContent = daysBetween(bp.start, bp.end).length + ' يوم';
   var wd = $('weekDays');
   if(!wd.dataset.built){
@@ -987,14 +997,30 @@ $('logPrev').onclick = function(){ logOff--; renderLog(); };
 $('logNext').onclick = function(){ if(periodFor(logOff + 1).start <= today()){ logOff++; renderLog(); } };
 $('payPrev').onclick = function(){ payOff--; renderPay(); };
 $('payNext').onclick = function(){ if(periodFor(payOff + 1).start <= today()){ payOff++; renderPay(); } };
-$('setStart').onchange = function(){ setPeriod(this.value, $('setEnd').value); };
-$('setEnd').onchange = function(){ setPeriod($('setStart').value, this.value); };
-$('btnPeriodMonth').onclick = function(){ S.settings.period = null; logOff = 0; payOff = 0; save(); renderAll(); toast('رجعت للشهر الحالي'); };
-function setPeriod(a, b){
-  if(!a || !b){ toast('اكتب بداية ونهاية الفترة'); return; }
-  if(b < a){ toast('نهاية الفترة قبل بدايتها'); return; }
-  S.settings.period = { start: a, end: b }; logOff = 0; payOff = 0; save(); renderAll(); toast('تم حفظ الفترة');
+var periodDirty = false;
+function periodMsg(txt){
+  var m = $('periodMsg');
+  if(!m) return;
+  m.textContent = txt || '';
+  m.hidden = !txt;
 }
+function applyPeriod(){
+  var a = $('setStart').value, b = $('setEnd').value;
+  if(!a || !b){ periodMsg('اكتب التاريخين'); return; }
+  if(b < a){ periodMsg('نهاية الفترة قبل بدايتها — عدّل واحد منهم'); return; }
+  periodMsg('');
+  S.settings.period = { start: a, end: b };
+  periodDirty = false; logOff = 0; payOff = 0;
+  save();
+  $('periodHint').textContent = daysBetween(a, b).length + ' يوم';
+  renderLog(); renderPay();
+  toast('الفترة اتحفظت: ' + fmtDayMonth(a) + ' – ' + fmtDayMonthYear(b));
+}
+$('setStart').oninput = function(){ periodDirty = true; applyPeriod(); };
+$('setEnd').oninput = function(){ periodDirty = true; applyPeriod(); };
+$('setStart').onchange = function(){ periodDirty = true; applyPeriod(); };
+$('setEnd').onchange = function(){ periodDirty = true; applyPeriod(); };
+$('btnPeriodMonth').onclick = function(){ S.settings.period = null; periodDirty = false; periodMsg(''); logOff = 0; payOff = 0; save(); renderAll(); toast('رجعت للشهر الحالي'); };
 var tripType = 'full';
 function renderTripSeg(){ document.querySelectorAll('#tripSeg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tt') === tripType); }); }
 $('btnAddTrip').onclick = function(){ $('tripDate').value = today(); tripType = 'full'; renderTripSeg(); $('tripBg').classList.add('show'); };
