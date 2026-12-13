@@ -508,7 +508,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.1</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.2</div>
   </section>
 </div>
 </div>
@@ -603,6 +603,73 @@ var DEF = {
   days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home', owner: null, locPausedAt: 0
 };
 function bucketKey(owner){ return owner ? (KEY + '.u.' + owner) : KEY; }
+/* السيرفر بيرجّع الأيام كخريطة (تاريخ -> سجل) والرحلات كخريطة (id -> رحلة)،
+   والتليفون ممكن يكون فيه شكل قديم. كل حاجة بتتظبط على الشكل اللي التطبيق شغال بيه. */
+function asTripList(v){
+  var out = [];
+  if(Array.isArray(v)){
+    v.forEach(function(t, i){
+      if(!t || typeof t !== 'object') return;
+      var c = Object.assign({}, t);
+      if(!c.id) c.id = 't' + (i + 1);
+      out.push(c);
+    });
+    return out;
+  }
+  if(v && typeof v === 'object'){
+    Object.keys(v).forEach(function(k){
+      var r = v[k];
+      if(!r || typeof r !== 'object') return;
+      var c = Object.assign({}, r);
+      if(!c.id) c.id = k;
+      out.push(c);
+    });
+  }
+  return out;
+}
+function asTripMap(v){
+  var m = {};
+  asTripList(v).forEach(function(t){ if(t && t.id) m[t.id] = t; });
+  return m;
+}
+function asDayMap(v){
+  var out = {};
+  if(Array.isArray(v)){
+    v.forEach(function(r){
+      if(!r || typeof r !== 'object') return;
+      var k = r.date || r.day || r.key;
+      if(k) out[String(k)] = r;
+    });
+    return out;
+  }
+  if(v && typeof v === 'object'){
+    Object.keys(v).forEach(function(k){
+      var r = v[k];
+      if(r && typeof r === 'object') out[k] = r;
+    });
+  }
+  return out;
+}
+function asPayMap(v){ return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+function asSettingsObj(v){
+  if(!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  var out = Object.assign({}, v);
+  out.pay = Object.assign({}, asPayMap(v.pay));
+  return out;
+}
+function normalizeState(st){
+  if(!st || typeof st !== 'object' || Array.isArray(st)) return freshState();
+  st.days = asDayMap(st.days);
+  st.trips = asTripList(st.trips);
+  st.payReqs = Array.isArray(st.payReqs) ? st.payReqs : [];
+  if(!st.settings || typeof st.settings !== 'object' || Array.isArray(st.settings)){
+    st.settings = JSON.parse(JSON.stringify(DEF.settings));
+  }
+  st.settings.pay = Object.assign({}, DEF.settings.pay, asPayMap(st.settings.pay));
+  if(!Array.isArray(st.settings.pay.weekdays)) st.settings.pay.weekdays = DEF.settings.pay.weekdays.slice();
+  if(!Array.isArray(st.settings.windows) || !st.settings.windows.length) st.settings.windows = JSON.parse(JSON.stringify(DEF.settings.windows));
+  return st;
+}
 var S = loadBucket(null);
 function freshState(){ return JSON.parse(JSON.stringify(DEF)); }
 function loadBucket(owner){
@@ -621,15 +688,16 @@ function loadBucket(owner){
         out.settings.cycle = { startDay: parseInt(ps[2], 10) || 1, endDay: parseInt(pe[2], 10) || 1 };
         out.settings.period = null;
       }
-      out.days = s.days || {};
-      out.trips = s.trips || [];
+      out.days = asDayMap(s.days);
+      out.trips = asTripList(s.trips);
       out.owner = s.owner || null;
       out.pending = s.pending || null;
       out.snoozeUntil = s.snoozeUntil || 0;
       out.fix = s.fix || null;
       out.locPausedAt = s.locPausedAt || 0;
+      out.payReqs = Array.isArray(s.payReqs) ? s.payReqs : [];
     }
-    return out;
+    return normalizeState(out);
   } catch(e){ return freshState(); }
 }
 function save(){
@@ -1556,7 +1624,7 @@ var SELF = null;
 function isAdmin(){ return ROLE.name === 'admin'; }
 function inView(){ return !!VIEW.uid; }
 function needAdmin(){ if(isAdmin()) return true; toast('ده من حساب المدير بس'); return false; }
-function tripMap(){ var m = {}; (S.trips || []).forEach(function(t){ if(t && t.id) m[t.id] = t; }); return m; }
+function tripMap(){ return asTripMap(S.trips); }
 function syncState(st){ SYNC.state = st; try { renderAccount(); } catch(e){} }
 function queueSync(){
   if(typeof SYNC === 'undefined' || !SYNC.signed) return;
@@ -1625,6 +1693,9 @@ function applyRemote(data){
   if(!data || inView()) return;
   var changed = false;
   if(Array.isArray(data.payReqs)){ S.payReqs = data.payReqs; changed = true; }
+  data.days = asDayMap(data.days);
+  data.trips = asTripMap(data.trips);
+  data.settings = asSettingsObj(data.settings);
   var rp = data.profile;
   if(rp && typeof rp === 'object'){
     if((rp.upd || 0) > (profileOf().upd || 0)){
@@ -1637,7 +1708,7 @@ function applyRemote(data){
   var rs = data.settings;
   if(rs && typeof rs === 'object' && (rs.upd || 0) >= (S.settings.upd || 0)){
     var s = S.settings;
-    if(rs.pay) s.pay = Object.assign({}, s.pay, rs.pay);
+    if(rs.pay) s.pay = Object.assign({}, s.pay, asPayMap(rs.pay));
     if(rs.cycle !== undefined) s.cycle = rs.cycle;
     if(rs.notify !== undefined) s.notify = !!rs.notify;
     SYNCED.settings = JSON.stringify(settingsOf());
@@ -1667,7 +1738,7 @@ function applyRemote(data){
     var L = S.days[k];
     if(L && JSON.stringify(L) === SYNCED.days[k]){ delete S.days[k]; delete SYNCED.days[k]; changed = true; }
   });
-  var rt = data.trips || {}, cur = tripMap();
+  var rt = asTripMap(data.trips), cur = tripMap();
   Object.keys(rt).forEach(function(id){
     var R = rt[id], L = cur[id];
     if(!L || (R.upd || 0) > (L.upd || 0)){
@@ -2211,10 +2282,14 @@ function enterView(uid, name){
     VIEW.uid = uid;
     VIEW.name = (d.profile && d.profile.name) || name || uid;
     VIEW.err = (d.errors && d.errors.length) ? d.errors.join(' · ') : '';
-    S.days = d.days || {};
-    S.trips = d.trips || [];
+    S.days = asDayMap(d.days);
+    S.trips = asTripList(d.trips);
     var st = JSON.parse(JSON.stringify(DEF.settings));
-    if(d.settings) st = Object.assign(st, d.settings);
+    var dset = asSettingsObj(d.settings);
+    if(dset) st = Object.assign(st, dset);
+    st.pay = Object.assign({}, DEF.settings.pay, asPayMap(dset && dset.pay));
+    if(!Array.isArray(st.pay.weekdays)) st.pay.weekdays = DEF.settings.pay.weekdays.slice();
+    if(!Array.isArray(st.windows) || !st.windows.length) st.windows = JSON.parse(JSON.stringify(DEF.settings.windows));
     if(d.place){
       if(d.place.work !== undefined) st.work = d.place.work;
       if(d.place.radius) st.radius = d.place.radius;
