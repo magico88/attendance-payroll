@@ -490,7 +490,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.8</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.9</div>
   </section>
 </div>
 </div>
@@ -632,15 +632,28 @@ function isoOf(dateKeyStr, hhmm){
 function hhmmOf(iso){ if(!iso) return ''; var d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 /* a field the user is typing in must never be overwritten by a re-render */
 var TYPING = { el: null, until: 0 };
-function markTyping(el){ TYPING.el = el; TYPING.until = Date.now() + 5000; }
+var EDITED = {};            /* id -> the exact text the user last typed into that field */
+function markTyping(el){
+  TYPING.el = el; TYPING.until = Date.now() + 5000;
+  if(el && el.id) EDITED[el.id] = el.value;
+}
+function clearEdit(el){ if(el && el.id) delete EDITED[el.id]; }
 function fieldBusy(el){
   if(!el) return false;
   if(document.activeElement === el) return true;
   return (TYPING.el === el && Date.now() < TYPING.until);
 }
+/* write a stored value into a field, but never over something the user typed and we have not reconciled */
 function setField(id, val){
   var el = $(id);
-  if(el && !fieldBusy(el)) el.value = val;
+  if(!el) return;
+  var want = (val === 0) ? '0' : (val === null || val === undefined ? '' : String(val));
+  if(EDITED[id] !== undefined){
+    if(el.value === EDITED[id] && el.value !== want) return;   /* keep the user's own text */
+    if(el.value === want){ delete EDITED[id]; return; }
+  }
+  if(fieldBusy(el)) return;
+  el.value = want;
 }
 function fmtTime(iso){
   if(!iso) return '—';
@@ -753,7 +766,7 @@ function startWatch(){
 function onGeoErr(err){
   if(err && err.code === 1){ geoState = 'denied'; }
   else { geoState = 'error'; }
-  renderAll();
+  renderLive();
 }
 function onFix(pos){
   geoState = 'ok';
@@ -1376,7 +1389,7 @@ function applyRemote(data){
     }
   }
   var rs = data.settings;
-  if(rs && typeof rs === 'object'){
+  if(rs && typeof rs === 'object' && (rs.upd || 0) >= (S.settings.upd || 0)){
     var s = S.settings;
     if(rs.pay) s.pay = Object.assign({}, s.pay, rs.pay);
     if(rs.cycle !== undefined) s.cycle = rs.cycle;
@@ -1385,7 +1398,7 @@ function applyRemote(data){
     changed = true;
   }
   var rpl = data.place;
-  if(rpl && typeof rpl === 'object'){
+  if(rpl && typeof rpl === 'object' && (rpl.upd || 0) >= (S.settings.placeUpd || 0)){
     var sp = S.settings;
     if(rpl.work !== undefined) sp.work = rpl.work;
     if(rpl.radius) sp.radius = rpl.radius;
@@ -1513,6 +1526,7 @@ if($('btnSignOut')) $('btnSignOut').onclick = function(){
 if($('btnSyncNow')) $('btnSyncNow').onclick = function(){ if(!SYNC.signed){ return; } syncState('sync'); flushSync(); toast('بيزامن…'); };
 if($('accName')) $('accName').onchange = function(){ S.settings.name = this.value.trim(); S.settings.upd = Date.now(); save(); };
 if($('accName')) $('accName').addEventListener('input', function(){ markTyping(this); S.settings.name = this.value.trim(); S.settings.upd = Date.now(); save(); });
+if($('accName')) $('accName').addEventListener('blur', function(){ TYPING.el = null; clearEdit(this); });
 window.addEventListener('online', function(){ if(SYNC.signed){ syncState('sync'); flushSync(); } });
 window.addEventListener('offline', function(){ if(SYNC.signed) syncState('off'); });
 
@@ -1535,6 +1549,7 @@ function openEditor(key){
   if(key){ var kd = new Date(key + 'T12:00:00'); ttl = 'تعديل يوم ' + kd.getDate() + ' ' + AR_MONTHS[kd.getMonth()]; }
   $('editTitle').textContent = ttl;
   TYPING.el = null;
+  ['editDate','editIn','editOut'].forEach(function(id){ var e = $(id); if(e) clearEdit(e); });
   $('editDate').value = key || today();
   $('editIn').value = d.in ? hhmmOf(d.in) : '';
   $('editOut').value = d.out ? hhmmOf(d.out) : '';
@@ -1640,6 +1655,11 @@ $('sheetYes').onclick = function(){ if(checkOut(true, $('sheetOut').value) !== f
 $('sheetNo').onclick = snoozeDeparture;
 $('sheetBg').onclick = function(e){ if(e.target === $('sheetBg')) snoozeDeparture(); };
 $('btnAddDay').onclick = function(){ if(inView() && !isAdmin()) return; openEditor(null); };
+['editDate','editIn','editOut'].forEach(function(id){
+  var el = $(id); if(!el) return;
+  el.addEventListener('input', function(){ markTyping(el); });
+  el.addEventListener('blur', function(){ TYPING.el = null; });
+});
 document.querySelectorAll('#editKind button').forEach(function(b){ b.onclick = function(){ setEditKind(b.getAttribute('data-kind')); }; });
 $('editSave').onclick = saveEditor;
 $('editCancel').onclick = closeEditor;
@@ -1750,7 +1770,7 @@ $('btnSavePay').onclick = function(){
       try { renderPay(); } catch(e){}
     });
     el.addEventListener('blur', function(){
-      TYPING.el = null;
+      TYPING.el = null; clearEdit(el);
       var v = S.settings.pay[f[1]];
       el.value = v ? v : '';
     });
@@ -1773,7 +1793,10 @@ function commitWindows(){
 }
 ['winA1','winA2','winB1','winB2'].forEach(function(id){
   var el = $(id); if(!el) return;
-  el.addEventListener('change', function(){ markTyping(el); commitWindows(); });
+  var go = function(){ markTyping(el); commitWindows(); };
+  el.addEventListener('input', go);
+  el.addEventListener('change', go);
+  el.addEventListener('blur', function(){ TYPING.el = null; clearEdit(el); });
 });
 if($('swWin')) $('swWin').onclick = function(){
   S.settings.winOn = !S.settings.winOn;
@@ -1794,9 +1817,9 @@ function commitPlaceField(el, key, lo, hi, dflt){
 ['setRadius', 'setDepart'].forEach(function(id){
   var el = $(id); if(!el) return;
   var isR = (id === 'setRadius');
-  el.addEventListener('input', function(){ commitPlaceField(el, isR ? 'radius' : 'departDist', isR ? 50 : 200, isR ? 3000 : 10000, isR ? 150 : 1000); });
+  el.addEventListener('input', function(){ markTyping(el); commitPlaceField(el, isR ? 'radius' : 'departDist', isR ? 50 : 200, isR ? 3000 : 10000, isR ? 150 : 1000); });
   el.addEventListener('blur', function(){
-    TYPING.el = null;
+    TYPING.el = null; clearEdit(el);
     el.value = isR ? S.settings.radius : S.settings.departDist;
   });
 });
