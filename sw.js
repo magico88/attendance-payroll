@@ -1,7 +1,7 @@
 /* Attendance & Payroll — service worker
    BUILD is rewritten on every deploy by tools/deploy.mjs, so the browser always
    sees a byte-different sw.js and installs the new version immediately. */
-var BUILD = '20261213T160158';
+var BUILD = '20261213T162030';
 var CACHE = 'hudur-' + BUILD;
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
