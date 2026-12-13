@@ -270,6 +270,39 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 </style>
 </head>
 <body>
+<!-- بوابة الدخول: التطبيق كله مقفول لحد ما يسجل دخول -->
+<div id="authGate" style="position:fixed;inset:0;z-index:9999;background:#eef2f7;overflow:auto;display:block">
+  <div style="max-width:430px;margin:0 auto;padding:22px 14px 40px">
+    <div style="text-align:center;margin-bottom:14px">
+      <div style="font-size:20px;font-weight:800;color:#0f172a">Attendance &amp; Payroll</div>
+      <div id="gateSub" style="font-size:12.5px;color:#64748b;margin-top:4px">اعمل حسابك عشان تبدأ</div>
+    </div>
+    <div style="background:#fff;border-radius:18px;padding:16px 15px;box-shadow:0 10px 28px rgba(15,23,42,.10)">
+      <div id="gateForm">
+        <div id="gateNameWrap"><label class="f">الاسم</label><input class="f" id="gateName" type="text" placeholder="اسمك"></div>
+        <div style="margin-top:10px"><label class="f">الإيميل</label><input class="f" id="gateEmail" type="email" dir="ltr" inputmode="email" autocomplete="username" placeholder="name@example.com"></div>
+        <div style="margin-top:10px"><label class="f">كلمة السر</label><input class="f" id="gatePass" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••"></div>
+        <div id="gateMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px;line-height:1.6"></div>
+        <button class="btn primary" id="gateGo" style="margin-top:12px">إنشاء الحساب</button>
+        <button class="btn ghost" id="gateSwitch" style="margin-top:9px">عندي حساب — تسجيل الدخول</button>
+        <div style="text-align:center;margin-top:10px"><button type="button" id="gateForgot" style="border:0;background:none;color:#1d4ed8;font-family:inherit;font-size:13px;font-weight:700;padding:4px 2px;cursor:pointer">نسيت الباسورد؟</button></div>
+        <div id="gateForgotBox" hidden style="margin-top:8px;border:1px solid #e2e8f0;border-radius:12px;padding:10px 11px;background:#f8fafc">
+          <label class="f">إيميل حسابك</label>
+          <input class="f" id="gateForgotEmail" type="email" dir="ltr" inputmode="email" placeholder="name@example.com">
+          <button type="button" class="btn primary sm" id="gateForgotSend" style="margin-top:8px">إرسال لينك إعادة التعيين</button>
+          <div id="gateForgotMsg" style="margin-top:8px;font-size:12px;color:#475569;line-height:1.6"></div>
+        </div>
+      </div>
+      <div id="gateLock" hidden style="text-align:center">
+        <div style="font-size:13px;color:#334155">أهلاً <b id="gateWho" dir="ltr">—</b></div>
+        <button class="btn primary" id="gateBio" style="margin-top:14px">افتح بالبصمة</button>
+        <button class="btn ghost" id="gatePwd" style="margin-top:9px">استخدم كلمة السر</button>
+        <div id="gateLockMsg" style="margin-top:10px;font-size:12px;color:#475569;line-height:1.6"></div>
+      </div>
+      <div id="gateWait" hidden style="text-align:center;font-size:13px;color:#334155;padding:10px 0">بيفتح…</div>
+    </div>
+  </div>
+</div>
 <div class="shell">
 <header class="top">
   <div class="top-row">
@@ -549,6 +582,8 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div style="font-size:14px;font-weight:800;word-break:break-all" id="accWho" dir="ltr">—</div>
         <div style="font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.6" id="accState">—</div>
         <button class="btn ghost sm" id="btnSyncNow" style="margin-top:10px">مزامنة دلوقتي</button>
+        <button class="btn ghost sm" id="btnBio" style="margin-top:10px">تشغيل فتح التطبيق بالبصمة</button>
+        <button class="btn ghost sm" id="btnBioOff" style="margin-top:9px" hidden>إيقاف البصمة على الجهاز ده</button>
         <button class="btn ghost sm" id="btnSignOut" style="margin-top:9px;color:#b91c1c">تسجيل الخروج</button>
       </div>
     </div>
@@ -565,7 +600,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.4</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.5</div>
   </section>
 </div>
 </div>
@@ -1989,6 +2024,8 @@ function applyRemote(data){
 }
 function renderAccount(){
   if(!$('accCard')) return;
+  if($('btnBio')) $('btnBio').hidden = !!bioRec() || !bioAvailable();
+  if($('btnBioOff')) $('btnBioOff').hidden = !bioRec();
   $('accChip').textContent = SYNC.signed ? 'متصل' : 'مش مسجل';
   $('accOut').hidden = !!SYNC.signed;
   $('accIn').hidden = !SYNC.signed;
@@ -2030,7 +2067,12 @@ function hardSignOut(){
   try { renderAccount(); } catch(e){}
 }
 window.hdrAuth = function(user){
-  if(!user){ hardSignOut(); return; }
+  if(!user){
+    hardSignOut();
+    if(bioRec()){ gateShow('lock'); }
+    else { gateModeSet(localStorage.getItem('hudur-account-seen') ? 'in' : 'up'); gateShow('form'); }
+    return;
+  }
   if(S.owner !== user.uid){
     /* switching accounts: park the previous account's data under its key and open this account's own bucket */
     try { if(S.owner) rawSet(); } catch(e){}
@@ -2041,6 +2083,8 @@ window.hdrAuth = function(user){
   }
   SYNC.signed = true; SYNC.uid = user.uid; SYNC.email = user.email || '';
   S.owner = user.uid; rawSet();
+  try { localStorage.setItem('hudur-account-seen', '1'); } catch(e){}
+  if(bioRec() && !bioUnlocked){ gateShow('lock'); } else { gateHide(); }
   accMsg('');
   syncState('sync');
   if(window.FB && window.FB.ready){
@@ -2084,6 +2128,8 @@ if($('btnSignOut')) $('btnSignOut').onclick = function(){
     toast('تم تسجيل الخروج');
   });
 };
+if($('btnBio')) $('btnBio').onclick = bioRegister;
+if($('btnBioOff')) $('btnBioOff').onclick = function(){ bioClear(); bioUnlocked = true; renderAccount(); toast('البصمة اتوقفت على الجهاز ده'); };
 if($('btnSyncNow')) $('btnSyncNow').onclick = function(){ if(!SYNC.signed){ return; } syncState('sync'); flushSync(); toast('بيزامن…'); };
 if($('accName')) $('accName').onchange = function(){ S.settings.name = this.value.trim(); S.settings.upd = Date.now(); save(); };
 if($('accName')) $('accName').addEventListener('input', function(){ markTyping(this); S.settings.name = this.value.trim(); S.settings.upd = Date.now(); save(); });
@@ -2633,6 +2679,120 @@ if($('btnExitView')) $('btnExitView').onclick = exitView;
 if($('btnEmpReload')) $('btnEmpReload').onclick = renderEmployees;
 
 
+
+/* ================= بوابة الدخول + البصمة ================= */
+var BIO_KEY = 'hudur-bio-v1';
+var gateMode = 'up';
+var bioUnlocked = false;
+function bioRec(){ try { return JSON.parse(localStorage.getItem(BIO_KEY) || 'null'); } catch(e){ return null; } }
+function bioSave(r){ try { localStorage.setItem(BIO_KEY, JSON.stringify(r)); } catch(e){} }
+function bioClear(){ try { localStorage.removeItem(BIO_KEY); } catch(e){} }
+function b64(buf){ var b = new Uint8Array(buf), t = ''; for(var i=0;i<b.length;i++) t += String.fromCharCode(b[i]); return btoa(t); }
+function unb64(str){ var t = atob(str), b = new Uint8Array(t.length); for(var i=0;i<t.length;i++) b[i] = t.charCodeAt(i); return b; }
+function gateShow(which){
+  var g = $('authGate'); if(!g) return;
+  g.style.display = 'block';
+  if($('gateWait')) $('gateWait').hidden = true;
+  if($('gateForm')) $('gateForm').hidden = (which === 'lock');
+  if($('gateLock')) $('gateLock').hidden = (which !== 'lock');
+  if(which === 'lock' && $('gateWho')) $('gateWho').textContent = (SYNC.email || '');
+  if(which === 'lock' && $('gateBio')) $('gateBio').hidden = !bioRec();
+}
+function gateHide(){ var g = $('authGate'); if(g) g.style.display = 'none'; }
+function gateMsg(t){ var m = $('gateMsg'); if(!m) return; m.hidden = !t; m.textContent = t || ''; }
+function gateModeSet(kind){
+  gateMode = kind;
+  var up = kind === 'up';
+  if($('gateNameWrap')) $('gateNameWrap').hidden = !up;
+  if($('gateSub')) $('gateSub').textContent = up ? 'اعمل حسابك عشان تبدأ' : 'سجّل دخول بحسابك';
+  if($('gateGo')) $('gateGo').textContent = up ? 'إنشاء الحساب' : 'تسجيل الدخول';
+  if($('gateSwitch')) $('gateSwitch').textContent = up ? 'عندي حساب — تسجيل الدخول' : 'معنديش حساب — إنشاء حساب جديد';
+  gateMsg('');
+}
+function gateAuth(){
+  if(!window.FB || !window.FB.ready){ gateMsg('محتاج نت أول مرة عشان تسجل الدخول. جرّب تاني لما الشبكة ترجع.'); return; }
+  var email = ($('gateEmail') && $('gateEmail').value || '').trim();
+  var pass = ($('gatePass') && $('gatePass').value) || '';
+  var nm = ($('gateName') && $('gateName').value || '').trim();
+  if(!email){ gateMsg('اكتب الإيميل'); return; }
+  if(pass.length < 6){ gateMsg('كلمة السر لازم 6 حروف أو أرقام على الأقل'); return; }
+  if(gateMode === 'up' && !nm){ gateMsg('اكتب اسمك'); return; }
+  gateMsg('');
+  var go = $('gateGo'); if(go){ go.disabled = true; }
+  var run = gateMode === 'up' ? window.FB.signUp(email, pass) : window.FB.signIn(email, pass);
+  run.then(function(){
+    if(nm){ S.settings.name = nm; S.settings.upd = Date.now(); rawSet(); }
+    if($('gatePass')) $('gatePass').value = '';
+    if(go){ go.disabled = false; }
+    bioUnlocked = true;
+  }).catch(function(e){
+    if(go){ go.disabled = false; }
+    gateMsg(authErrText(e));
+  });
+}
+function bioAvailable(){
+  return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
+}
+function bioRegister(){
+  if(!bioAvailable()){ toast('المتصفح ده مش بيدعم البصمة'); return; }
+  var email = SYNC.email || 'user';
+  var id = new Uint8Array(16); crypto.getRandomValues(id);
+  var ch = new Uint8Array(32); crypto.getRandomValues(ch);
+  navigator.credentials.create({ publicKey: {
+    challenge: ch,
+    rp: { name: 'Attendance & Payroll', id: location.hostname },
+    user: { id: id, name: email, displayName: email },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+    timeout: 60000,
+    attestation: 'none'
+  }}).then(function(cred){
+    if(!cred){ toast('ماحصلش إنشاء البصمة'); return; }
+    bioSave({ id: b64(cred.rawId), email: email });
+    renderAccount();
+    toast('تم تشغيل فتح التطبيق بالبصمة');
+  }).catch(function(e){ toast('البصمة مش اتفعّلت: ' + ((e && (e.name || e.message)) || '')); });
+}
+function bioUnlock(){
+  var rec = bioRec();
+  if(!rec){ gateShow('form'); return; }
+  var ch = new Uint8Array(32); crypto.getRandomValues(ch);
+  if($('gateLockMsg')) $('gateLockMsg').textContent = '';
+  navigator.credentials.get({ publicKey: {
+    challenge: ch, allowCredentials: [{ id: unb64(rec.id), type: 'public-key' }],
+    userVerification: 'required', timeout: 60000
+  }}).then(function(res){
+    if(!res){ if($('gateLockMsg')) $('gateLockMsg').textContent = 'ماحصلش تحقق — جرّب تاني أو استخدم كلمة السر.'; return; }
+    bioUnlocked = true; gateHide();
+  }).catch(function(e){
+    if($('gateLockMsg')) $('gateLockMsg').textContent = 'البصمة مامشيتش (' + ((e && (e.name || e.message)) || '') + '). استخدم كلمة السر.';
+  });
+}
+if($('gateGo')) $('gateGo').onclick = gateAuth;
+if($('gateSwitch')) $('gateSwitch').onclick = function(){ gateModeSet(gateMode === 'up' ? 'in' : 'up'); };
+if($('gateBio')) $('gateBio').onclick = bioUnlock;
+if($('gatePwd')) $('gatePwd').onclick = function(){
+  bioClear();
+  try { if(window.FB && window.FB.signOutUser) window.FB.signOutUser(); } catch(e){}
+  bioUnlocked = false;
+  gateModeSet('in'); gateShow('form');
+};
+if($('gateForgot')) $('gateForgot').onclick = function(){
+  var b = $('gateForgotBox'); if(b) b.hidden = !b.hidden;
+  var e = $('gateForgotEmail'); if(e && !e.value && $('gateEmail')) e.value = $('gateEmail').value || '';
+};
+if($('gateForgotSend')) $('gateForgotSend').onclick = function(){
+  var em = (($('gateForgotEmail') && $('gateForgotEmail').value) || '').trim();
+  var box = $('gateForgotMsg');
+  if(!em || em.indexOf('@') < 0){ if(box) box.textContent = 'اكتب إيميل صح'; return; }
+  var done = function(){ if(box) box.textContent = 'لو الإيميل ده مسجل عندنا، هيوصلك لينك لإعادة تعيين كلمة السر. راجع بريدك (وكمان مجلد السبام).'; };
+  try {
+    if(!window.FB || !window.FB.resetPassword){ done(); return; }
+    window.FB.resetPassword(em).then(done).catch(done);
+  } catch(e){ done(); }
+};
+gateModeSet('up');
+
 /* ================= exports (CSV / PDF) ================= */
 function csvCell(v){
   var t = (v === null || v === undefined) ? '' : String(v);
@@ -2892,8 +3052,8 @@ document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 /* ================= auto update ================= */
-var CURVER = '4.4';
-var BUILD = '20261213T173500';
+var CURVER = '4.5';
+var BUILD = '20261213T174500';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
