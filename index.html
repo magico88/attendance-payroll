@@ -19,6 +19,7 @@
   --r:18px; --shadow:0 1px 2px rgba(15,23,42,.06), 0 8px 24px rgba(15,23,42,.06);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;padding:0}
 body{
   background:var(--bg); color:var(--ink); font-family:"Segoe UI","Noto Sans Arabic",system-ui,-apple-system,"Noto Kufi Arabic","Cairo",Tahoma,sans-serif;
@@ -104,6 +105,9 @@ main{display:block}
 .day .h{font-size:12.5px;font-weight:800;color:var(--primary-dark);background:var(--primary-soft);padding:4px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
 .day .h.open{background:var(--amber-soft);color:#92400e}
 .day .edit{background:none;border:none;padding:6px;color:#94a3b8;cursor:pointer}
+.day .src{display:inline-flex;align-items:center;vertical-align:-3px;margin:0 4px;color:#94a3b8;text-decoration:none}
+.day .src svg{width:15px;height:15px;stroke-width:2;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.day .src.loc{color:var(--primary-dark)}
 .day .edit svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .editor{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:12px;margin:4px 0 10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -265,12 +269,13 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <button class="btn line" id="btnExportLog"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>تصدير CSV</button>
         <button class="btn ghost" id="btnShareLog">مشاركة</button>
       </div>
+      <button class="btn ghost" id="btnPrintLog" style="margin-top:9px"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2"/><rect x="8" y="14" width="8" height="7"/></svg>حفظ PDF</button>
       <div class="list" id="logList"></div>
       <div id="logEmpty" class="empty" hidden>
         <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
         مفيش أيام مسجلة في الشهر ده
       </div>
-      <button class="btn line" id="btnAddDay" data-admin-only style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف يوم بإيدك</button>
+      <button class="btn line" id="btnAddDay" style="margin-top:12px"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>أضف يوم بإيدك</button>
     </div>
   </section>
 
@@ -424,7 +429,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.4</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 1.6</div>
   </section>
 </div>
 </div>
@@ -462,10 +467,15 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
     <h3 id="editTitle">تعديل يوم</h3>
     <p id="editSub">عدّل الميعاد اللي تحبه.</p>
     <div style="margin-bottom:12px"><label class="f">التاريخ</label><input class="f" id="editDate" type="date"></div>
-    <div class="grid2" style="margin-bottom:12px">
+    <div class="seg" id="editKind" style="margin-bottom:12px">
+      <button type="button" data-kind="work">حضور</button>
+      <button type="button" data-kind="leave">إجازة</button>
+    </div>
+    <div class="grid2" id="editTimes" style="margin-bottom:12px">
       <div><label class="f">الحضور</label><input class="f" id="editIn" type="time"></div>
       <div><label class="f">الانصراف</label><input class="f" id="editOut" type="time"></div>
     </div>
+    <div id="editSrc" style="font-size:12px;color:var(--muted);line-height:1.8;margin:0 0 12px"></div>
     <button class="btn primary" id="editSave">حفظ</button>
     <button class="btn ghost" id="editDel" style="margin-top:9px;color:#b91c1c">امسح اليوم</button>
     <button class="btn ghost" id="editCancel" style="margin-top:9px">إلغاء</button>
@@ -653,6 +663,24 @@ function distanceNow(){
   if(!w || !f) return null;
   return distM(f.lat, f.lon, w.lat, w.lon);
 }
+/* where a record came from: location (pin) or typed by hand (pencil) */
+var PIN_SVG = '<svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+var PEN_SVG = '<svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+function fixRec(){
+  var f = S.fix;
+  if(!f || typeof f.lat !== 'number' || typeof f.lon !== 'number') return null;
+  return { lat: f.lat, lon: f.lon, acc: Math.round(f.acc || 0), ts: f.ts || Date.now() };
+}
+function mapsUrl(fix){
+  if(!fix) return '';
+  return 'https://www.google.com/maps?q=' + Number(fix.lat).toFixed(6) + ',' + Number(fix.lon).toFixed(6);
+}
+function srcLabel(auto){ return auto ? 'لوكيشن' : 'يدوي'; }
+function srcIcon(auto, fix){
+  var title = auto ? ('اتسجل باللوكيشن' + (fix ? ' — دوس تفتح الموقع على الخريطة' : ' (مفيش إحداثيات محفوظة للسجل ده)')) : 'اتسجل يدوي';
+  if(auto && fix) return '<a class="src loc" href="' + mapsUrl(fix) + '" target="_blank" rel="noopener" title="' + title + '">' + PIN_SVG + '</a>';
+  return '<span class="src ' + (auto ? 'loc' : 'man') + '" title="' + title + '">' + (auto ? PIN_SVG : PEN_SVG) + '</span>';
+}
 function openDays(){
   var out = [];
   Object.keys(S.days).forEach(function(k){
@@ -674,7 +702,7 @@ function evaluate(){
 
   // auto check-in on arrival
   if(dist <= S.settings.radius && (!d || !d.in) && openDays().length === 0){
-    S.days[t] = { in: new Date().toISOString(), out: null, inAuto: true, outAuto: false };
+    S.days[t] = { in: new Date().toISOString(), out: null, inAuto: true, outAuto: false, inFix: fixRec() };
     S.pending = null; save();
     toast('تم تسجيل الحضور تلقائي — ' + fmtTime(S.days[t].in));
     notify('تم تسجيل الحضور', 'وصلت ' + (w.label || 'مكان الشغل') + ' الساعة ' + fmtTime(S.days[t].in));
@@ -696,7 +724,7 @@ function evaluate(){
 function checkIn(manual){
   var t = today();
   if(S.days[t] && S.days[t].in){ toast('إنت مسجل حضور النهاردة أصلاً'); return; }
-  S.days[t] = { in: new Date().toISOString(), out: null, inAuto: !manual, outAuto: false };
+  S.days[t] = { in: new Date().toISOString(), out: null, inAuto: !manual, outAuto: false, inFix: manual ? null : fixRec() };
   S.pending = null; S.snoozeUntil = 0; save(); renderAll();
   toast('تم تسجيل الحضور — ' + fmtTime(S.days[t].in));
 }
@@ -799,7 +827,7 @@ function periodStats(p){
   var days = 0, totalH = 0, expected = 0, rows = [];
   var std = (pay.stdHours > 0) ? pay.stdHours : 0;
   var breakH = (pay.breakMin > 0) ? (pay.breakMin / 60) : 0;
-  var otHours = 0, otDays = 0, totalNet = 0, breakTotal = 0;
+  var otHours = 0, otDays = 0, totalNet = 0, breakTotal = 0, leaveDays = 0;
   var nowMs = Date.now();
   keys.forEach(function(k){
     var d = S.days[k];
@@ -807,6 +835,7 @@ function periodStats(p){
     var isWorkday = (pay.weekdays || []).indexOf(wd) >= 0;
     var isFuture = new Date(k + 'T23:59:59').getTime() > nowMs;
     if(isWorkday && !isFuture) expected++;
+    if(d && d.leave && !d.in) leaveDays++;
     if(d && d.in){
       var h = hoursOf(d);
       days++; totalH += h;
@@ -835,7 +864,7 @@ function periodStats(p){
     base: base, meal: meal, site: site, travel: travel, net: net, rows: rows,
     trips: trips, full: full, half: half, units: units, period: p,
     otHours: otHours, otDays: otDays, otMult: otMult, overtime: overtime,
-    totalNet: totalNet, breakTotal: breakTotal, breakH: breakH, breakMin: (pay.breakMin || 0),
+    totalNet: totalNet, breakTotal: breakTotal, breakH: breakH, breakMin: (pay.breakMin || 0), leaveDays: leaveDays,
     hourly: hr.rate, hourlyAuto: hr.auto, hourlyManual: hr.manual, hourlyDays: hr.days, hourlyStd: hr.std,
     travelUnset: !(pay.tripRate > 0),
     configured: (base > 0 || meal > 0 || site > 0 || pay.tripRate > 0 || pay.stdHours > 0) };
@@ -948,7 +977,7 @@ function renderLog(){
   var p = periodFor(logOff);
   $('logMonth').textContent = periodLabel(p);
   var st = periodStats(p);
-  var keys = daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && S.days[k].in; }).sort().reverse();
+  var keys = daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && (S.days[k].in || S.days[k].leave); }).sort().reverse();
   $('logDays').textContent = fmtNum(st.days);
   $('logHours').innerHTML = fmtNum(st.totalH, 1) + '<small>س</small>';
   var box = $('logList'); box.innerHTML = '';
@@ -956,11 +985,14 @@ function renderLog(){
   keys.forEach(function(k){
     var d = S.days[k], dd = new Date(k + 'T12:00:00');
     var row = document.createElement('div'); row.className = 'day';
-    var openTag = !d.out ? '<span class="open">لسه</span>' : fmtTime(d.out);
+    var openTag = !d.out ? '<span class="open">لسه</span>' : (fmtTime(d.out) + srcIcon(d.outAuto, d.outFix));
+    var times = (d.leave && !d.in)
+      ? '<span style="color:#7c3aed;font-weight:800">إجازة</span> <span style="font-size:11.5px;color:#94a3b8;font-weight:600">على الأجر الأساسي بس</span>'
+      : (fmtTime(d.in) + srcIcon(d.inAuto, d.inFix) + '<span class="sep">←</span>' + openTag);
     row.innerHTML =
       '<div class="d"><div class="n">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div><div class="w">' + AR_DAYS[dd.getDay()] + '</div></div>' +
-      '<div class="t">' + fmtTime(d.in) + '<span class="sep">←</span>' + openTag + '</div>' +
-      '<div class="h' + (d.out ? '' : ' open') + '">' + fmtDur(hoursOf(d)) + '</div>' +
+      '<div class="t">' + times + '</div>' +
+      '<div class="h' + (d.out || d.leave ? '' : ' open') + '">' + ((d.leave && !d.in) ? '—' : fmtDur(hoursOf(d))) + '</div>' +
       '<button class="edit" aria-label="تعديل"><svg viewBox="0 0 24 24"><path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>';
     row.querySelector('.edit').onclick = function(){ openEditor(k); };
     box.appendChild(row);
@@ -986,6 +1018,9 @@ function renderPay(){
   } else rows.push(['بدل سفر', 'لسه محددش']);
   if(st.hourly > 0){
     rows.push(['سعر الساعة' + (st.hourlyManual ? ' · يدوي' : ' · ' + fmtNum(pay.monthly, 0) + ' ÷ ' + fmtNum(st.hourlyDays, 0) + ' ÷ ' + fmtNum(st.hourlyStd, st.hourlyStd % 1 ? 1 : 0)), fmtNum(st.hourly, 2) + ' ' + cur()]);
+  }
+  if(st.leaveDays > 0){
+    rows.push(['أيام إجازة · ' + st.leaveDays + ' يوم', 'على الأجر الأساسي بس']);
   }
   if(st.breakH > 0 && st.days > 0){
     rows.push(['ساعات بعد الراحة · ' + st.days + ' يوم × ' + fmtNum(st.breakMin, 0) + ' دقيقة', fmtNum(st.totalNet, 1) + ' ساعة']);
@@ -1354,29 +1389,72 @@ window.addEventListener('offline', function(){ if(SYNC.signed) syncState('off');
 
 /* ================= editor ================= */
 var editKey = null;
+var editKind = 'work';
+function setEditKind(k){
+  editKind = k;
+  var seg = $('editKind');
+  if(seg) seg.querySelectorAll('button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-kind') === k); });
+  var tg = $('editTimes');
+  if(tg) tg.style.display = (k === 'leave') ? 'none' : '';
+  var es = $('editSrc');
+  if(es && k === 'leave') es.innerHTML = 'الإجازة بتتحسب على الأجر الأساسي بس، من غير بدل وجبة ولا بدل موقع ولا بدل سفر.';
+}
 function openEditor(key){
   editKey = key;
   var d = S.days[key] || {};
   var ttl = 'أضف يوم';
   if(key){ var kd = new Date(key + 'T12:00:00'); ttl = 'تعديل يوم ' + kd.getDate() + ' ' + AR_MONTHS[kd.getMonth()]; }
   $('editTitle').textContent = ttl;
+  TYPING.el = null;
   $('editDate').value = key || today();
   $('editIn').value = d.in ? hhmmOf(d.in) : '';
   $('editOut').value = d.out ? hhmmOf(d.out) : '';
-  $('editDel').hidden = !key;
+  setEditKind(d.leave ? 'leave' : 'work');
+  var es = $('editSrc');
+  if(es && !d.leave){
+    if(key && (d.in || d.out)){
+      var bit = function(auto, fix, label){
+        var t = label + ': ' + srcLabel(auto);
+        if(auto && fix) t += ' (<a href="' + mapsUrl(fix) + '" target="_blank" rel="noopener">افتح الموقع</a>)';
+        return t;
+      };
+      es.innerHTML = bit(d.inAuto, d.inFix, 'الحضور') + ' · ' + (d.out ? bit(d.outAuto, d.outFix, 'الانصراف') : 'الانصراف: لسه مفتوح') +
+        '<br>أي ميعاد تعدله بيتحول لـ«يدوي» وبيتشال منه لوكيشن الخريطة.';
+    } else {
+      es.innerHTML = 'اليوم ده هيتسجل يدوي.';
+    }
+  }
+  $('editDel').hidden = !key || !isAdmin();
   $('editBg').classList.add('show');
 }
 function closeEditor(){ $('editBg').classList.remove('show'); editKey = null; }
 function saveEditor(){
-  if(!needAdmin()) return;
+  /* the employee edits his own days; the admin edits anyone's */
+  if(inView() && !isAdmin()) return;
   var k = $('editDate').value, tin = $('editIn').value, tout = $('editOut').value;
   if(!k){ toast('اختار التاريخ'); return; }
+  if(k > today()){ toast('مش ينفع تسجل يوم لسه ما جاش'); return; }
+  if(editKind === 'leave'){
+    S.days[k] = { leave: true, manual: true, upd: Date.now() };
+    save(); closeEditor(); renderAll(); toast('اتسجل يوم إجازة');
+    return;
+  }
   if(!tin && !tout){ toast('اكتب ميعاد الحضور على الأقل'); return; }
-  var rec = S.days[k] || { inAuto: false, outAuto: false };
-  if(tin) rec.in = isoOf(k, tin);
-  if(tout) rec.out = isoOf(k, tout);
+  var prev = S.days[k] || null, rec = S.days[k] ? S.days[k] : { inAuto: false, outAuto: false };
+  if(tin){
+    var iso = isoOf(k, tin);
+    if(!prev || prev.in !== iso){ rec.inAuto = false; rec.inFix = null; }
+    rec.in = iso;
+  }
+  if(tout){
+    var iso2 = isoOf(k, tout);
+    if(!prev || prev.out !== iso2){ rec.outAuto = false; rec.outFix = null; }
+    rec.out = iso2;
+  }
   if(rec.in && rec.out && new Date(rec.out) < new Date(rec.in)){ toast('الانصراف قبل الحضور'); return; }
   rec.manual = true;
+  rec.upd = Date.now();
+  if(rec.leave) delete rec.leave;
   S.days[k] = rec;
   if(!rec.out && S.pending && k === today()){ S.pending = null; }
   save(); closeEditor(); renderAll(); toast('تم الحفظ');
@@ -1432,7 +1510,8 @@ $('btnOut').onclick = function(){ checkOut(true); };
 $('sheetYes').onclick = function(){ if(checkOut(true, $('sheetOut').value) !== false){ $('sheetBg').classList.remove('show'); } };
 $('sheetNo').onclick = snoozeDeparture;
 $('sheetBg').onclick = function(e){ if(e.target === $('sheetBg')) snoozeDeparture(); };
-$('btnAddDay').onclick = function(){ if(!needAdmin()) return; openEditor(null); };
+$('btnAddDay').onclick = function(){ if(inView() && !isAdmin()) return; openEditor(null); };
+document.querySelectorAll('#editKind button').forEach(function(b){ b.onclick = function(){ setEditKind(b.getAttribute('data-kind')); }; });
 $('editSave').onclick = saveEditor;
 $('editCancel').onclick = closeEditor;
 $('editBg').onclick = function(e){ if(e.target === $('editBg')) closeEditor(); };
@@ -1731,18 +1810,52 @@ async function shareText(text, filename, mime){
 function attendanceRows(){
   var p = periodFor(logOff || 0), st = periodStats(p);
   var rows = [['شيت الحضور والانصراف', periodLabel(p)], ['الموظف', S.settings.name || ''], []];
-  rows.push(['التاريخ','اليوم','الحضور','الانصراف','المدة (ساعة)','التسجيل']);
+  rows.push(['التاريخ','اليوم','الحضور','حضور (المصدر)','الانصراف','انصراف (المصدر)','المدة (ساعة)','لوكيشن الحضور','لوكيشن الانصراف']);
   st.rows.slice().sort(function(a, b){ return a.key < b.key ? -1 : 1; }).forEach(function(r){
-    rows.push([r.key, AR_DAYS[new Date(r.key + 'T12:00:00').getDay()], hhmmOf(r.day.in),
-      r.day.out ? hhmmOf(r.day.out) : 'لسه مفتوح', (Math.round(r.hours * 100) / 100).toFixed(2),
-      r.day.manual ? 'يدوي' : 'تلقائي']);
+    var d = r.day;
+    rows.push([r.key, AR_DAYS[new Date(r.key + 'T12:00:00').getDay()], hhmmOf(d.in), srcLabel(d.inAuto),
+      d.out ? hhmmOf(d.out) : 'لسه مفتوح', d.out ? srcLabel(d.outAuto) : '', (Math.round(r.hours * 100) / 100).toFixed(2),
+      d.inFix ? mapsUrl(d.inFix) : '', d.outFix ? mapsUrl(d.outFix) : '']);
   });
+  daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && S.days[k].leave && !S.days[k].in; }).sort().forEach(function(k){
+    rows.push([k, AR_DAYS[new Date(k + 'T12:00:00').getDay()], '', 'إجازة', '', 'إجازة', '', '', '']);
+  });
+  var locN = 0, manN = 0;
+  st.rows.forEach(function(r){ if(r.day.inAuto) locN++; else manN++; });
   rows.push([]);
   rows.push(['عدد أيام الحضور', st.days]);
   rows.push(['إجمالي الساعات', (Math.round(st.totalH * 100) / 100).toFixed(2)]);
   rows.push(['أيام العمل المتوقعة', st.expected]);
+  rows.push(['أيام الإجازة', st.leaveDays]);
+  rows.push(['الإجازة بتتحسب على', 'الأجر الأساسي بس (بدون بدلات)']);
+  rows.push(['سجلات باللوكيشن', locN]);
+  rows.push(['سجلات يدوية', manN]);
   rows.push(['الفترة', p.start + ' إلى ' + p.end]);
   return rows;
+}
+function printAttendance(){
+  var p = periodFor(logOff || 0), st = periodStats(p);
+  var body = st.rows.slice().sort(function(a, b){ return a.key < b.key ? -1 : 1; }).map(function(r){
+    var d = r.day;
+    var loc = d.inFix ? (Number(d.inFix.lat).toFixed(5) + ', ' + Number(d.inFix.lon).toFixed(5)) : (d.inAuto ? '—' : '');
+    return '<tr><td>' + r.key + '</td><td>' + AR_DAYS[new Date(r.key + 'T12:00:00').getDay()] + '</td>' +
+      '<td>' + hhmmOf(d.in) + '</td><td>' + srcLabel(d.inAuto) + '</td>' +
+      '<td>' + (d.out ? hhmmOf(d.out) : 'لسه مفتوح') + '</td><td>' + (d.out ? srcLabel(d.outAuto) : '—') + '</td>' +
+      '<td>' + fmtNum(r.hours, 2) + '</td><td dir="ltr">' + loc + '</td></tr>';
+  }).join('') + daysBetween(p.start, p.end).filter(function(k){ return S.days[k] && S.days[k].leave && !S.days[k].in; }).sort().map(function(k){
+    return '<tr><td>' + k + '</td><td>' + AR_DAYS[new Date(k + 'T12:00:00').getDay()] + '</td><td>—</td><td>إجازة</td><td>—</td><td>إجازة</td><td>—</td><td>—</td></tr>';
+  }).join('');
+  var html = '<h2>شيت الحضور والانصراف' + (S.settings.name ? ' — ' + S.settings.name : '') + '</h2>' +
+    '<div class="muted">' + periodLabel(p) + ' · ' + st.days + ' يوم حضور · ' + fmtNum(st.totalH, 1) + ' ساعة · راحة ' + fmtNum(st.breakMin || 0) + ' دقيقة/يوم' + (st.leaveDays ? ' · ' + st.leaveDays + ' يوم إجازة (على الأجر الأساسي بس)' : '') + '</div>' +
+    '<table><tr><th>التاريخ</th><th>اليوم</th><th>الحضور</th><th>المصدر</th><th>الانصراف</th><th>المصدر</th><th>المدة (ساعة)</th><th>إحداثيات اللوكيشن</th></tr>' + body + '</table>' +
+    '<div class="muted" style="margin-top:6px">لوكيشن = اتسجل من موقع الشغل · يدوي = اتكتب بالإيد. رابط الخريطة لكل سجل موجود في ملف CSV.</div>';
+  $('printArea').innerHTML = html;
+  var old = document.title;
+  document.title = fileBase('attendance', p);
+  setTimeout(function(){
+    try { window.print(); } catch(e){ toast('المتصفح مش سامح بالطباعة'); }
+    setTimeout(function(){ document.title = old; $('printArea').innerHTML = ''; }, 2000);
+  }, 80);
 }
 function salaryRows(){
   var p = periodFor(payOff || 0), st = periodStats(p), pay = S.settings.pay;
@@ -1809,6 +1922,7 @@ function printSalary(){
   }, 80);
 }
 if($('btnExportLog')) $('btnExportLog').onclick = exportAttendance;
+if($('btnPrintLog')) $('btnPrintLog').onclick = printAttendance;
 if($('btnShareLog')) $('btnShareLog').onclick = function(){ var p = periodFor(logOff || 0); shareText(csvText(attendanceRows()), fileBase('attendance', p) + '.csv', 'text/csv;charset=utf-8'); };
 if($('btnExportPay')) $('btnExportPay').onclick = exportSalary;
 if($('btnPrintPay')) $('btnPrintPay').onclick = printSalary;
