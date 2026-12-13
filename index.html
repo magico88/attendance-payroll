@@ -117,6 +117,17 @@ main{display:block}
 .srow .src svg{width:13px;height:13px;stroke-width:2.2;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .srow .src.loc{color:var(--primary-dark)}
 .srow .nextd{font-size:9.5px;font-weight:800;color:#64748b;display:block;margin-top:1px}
+.stat.four{grid-template-columns:repeat(4,1fr);gap:8px}
+.stat.four .s{padding:9px 7px;text-align:center;border-radius:13px}
+.stat.four .s .k{font-size:10px}
+.stat.four .s .v{font-size:17px;margin-top:2px}
+.stat.four .s.lv{background:#f5f3ff;border-color:#ddd6fe}
+.stat.four .s.lv .v{color:#6d28d9}
+.leavebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:8px 11px;margin:0 0 10px;font-size:11.5px;color:#5b21b6}
+.leavebar b{font-size:12px}
+.sfoot{display:grid;grid-template-columns:1.02fr .82fr .92fr .82fr .9fr;gap:4px;align-items:center;background:#0f172a;color:#fff;padding:10px 6px;font-size:11.5px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;border-radius:0 0 14px 14px}
+.sfoot .lbl{text-align:right;font-size:11px}
+.sfoot .money{color:#5eead4}
 .stat.three{grid-template-columns:1fr 1fr 1fr}
 .stat .s.ot{background:#fffbeb;border-color:#fde68a}
 .stat .s.ot .v{color:#b45309}
@@ -342,11 +353,13 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <span style="font-size:12px;color:#64748b">سجل الشهور القديمة:</span>
         <span id="archChips" style="display:flex;flex-wrap:wrap;gap:8px"></span>
       </div>
-      <div class="stat three">
-        <div class="s"><div class="k">أيام الحضور</div><div class="v" id="logDays">0</div></div>
-        <div class="s"><div class="k">إجمالي الساعات</div><div class="v" id="logHours">0<small>س</small></div></div>
-        <div class="s ot"><div class="k">ساعات إضافي</div><div class="v" id="logOt">0<small>س</small></div></div>
+      <div class="stat four">
+        <div class="s"><div class="k">حضور</div><div class="v" id="logDays">0</div></div>
+        <div class="s"><div class="k">ساعات</div><div class="v" id="logHours">0<small>س</small></div></div>
+        <div class="s ot"><div class="k">إضافي</div><div class="v" id="logOt">0<small>س</small></div></div>
+        <div class="s lv"><div class="k">إجازة</div><div class="v" id="logLeave">0</div></div>
       </div>
+      <div id="logLeaveBar" class="leavebar" hidden><b id="logLeaveTxt">إجازة</b><span id="logLeaveDates"></span></div>
       <div class="row3" style="margin-top:12px">
         <button class="btn line" id="btnExportLog"><svg viewBox="0 0 24 24"><path d="M12 3v12M8 11l4 4 4-4M5 21h14"/></svg>CSV</button>
         <button class="btn ghost" id="btnPrintLog"><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2"/><rect x="8" y="14" width="8" height="7"/></svg>PDF</button>
@@ -355,6 +368,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       <div class="sheet-tbl">
         <div class="shead"><span>التاريخ</span><span>حضور</span><span>انصراف</span><span>المدة</span><span>إضافي</span></div>
         <div id="logList"></div>
+        <div id="logFoot" class="sfoot" hidden></div>
       </div>
       <div id="logEmpty" class="empty" hidden>
         <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
@@ -547,7 +561,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.4</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 3.5</div>
   </section>
 </div>
 </div>
@@ -1307,6 +1321,16 @@ function renderLog(){
   $('logDays').textContent = fmtNum(st.days);
   $('logHours').innerHTML = fmtNum(st.totalH, 1) + '<small>س</small>';
   if($('logOt')) $('logOt').innerHTML = fmtNum(st.otHours, 1) + '<small>س</small>';
+  if($('logLeave')) $('logLeave').textContent = fmtNum(st.leaveDays);
+  var lvKeys = daysBetween(p.start, p.end).filter(function(k){ var d = S.days[k]; return d && d.leave && !d.in; }).sort();
+  var lb = $('logLeaveBar');
+  if(lb){
+    lb.hidden = lvKeys.length === 0;
+    if(lvKeys.length){
+      $('logLeaveTxt').textContent = 'إجازة ' + fmtNum(lvKeys.length) + (lvKeys.length === 1 ? ' يوم' : ' أيام');
+      $('logLeaveDates').textContent = lvKeys.map(function(k){ return fmtDayMonth(k); }).join(' · ');
+    }
+  }
   var rmap = {};
   st.rows.forEach(function(r){ rmap[r.key] = r; });
   var box = $('logList'); box.innerHTML = '';
@@ -1317,10 +1341,11 @@ function renderLog(){
     var row = document.createElement('div'); row.className = 'srow';
     row.setAttribute('role', 'button');
     var inCell = isLeave ? '<span class="tm leave">إجازة</span>'
-      : (d.in ? ('<span class="tm">' + fmtTime(d.in) + '</span>' + srcIcon(d.inAuto, d.inFix)) : '<span class="tm">—</span>');
+      : (d.in ? ('<span class="tm">' + fmtTime(d.in) + '</span>') : '<span class="tm">—</span>');
     var outCell = isLeave ? '<span class="tm">—</span>'
-      : (d.out ? ('<span class="tm">' + fmtTime(d.out) + '</span>' + srcIcon(d.outAuto, d.outFix) + (d.outNextDay ? '<span class="nextd">+يوم</span>' : ''))
+      : (d.out ? ('<span class="tm">' + fmtTime(d.out) + '</span>' + (d.outNextDay ? '<span class="nextd">+يوم</span>' : ''))
                : '<span class="tm open">لسه في الشغل</span>');
+    var srcCell = isLeave ? '' : (d.in || d.out ? (srcIcon(d.inAuto, d.inFix) + (d.out && (!!d.outAuto !== !!d.inAuto) ? srcIcon(d.outAuto, d.outFix) : '')) : '');
     var durCell = isLeave ? '<span class="dur" style="color:#cbd5e1">—</span>'
       : (r0 ? ('<span class="dur' + (r0.open ? ' open' : '') + '">' + (r0.open ? 'مفتوح' : fmtHM(r0.hours)) + '</span>') : '<span class="dur" style="color:#cbd5e1">—</span>');
     var ot = r0 ? (r0.ot || 0) : 0;
@@ -1328,7 +1353,7 @@ function renderLog(){
     if(r0 && r0.open && ot > 0) otCell = '<span class="ot none" title="اليوم لسه مفتوح — بيتحسب لحد دلوقتي">+' + fmtHM(ot) + '</span>';
     row.innerHTML =
       '<div class="c1"><div class="dnum">' + dd.getDate() + ' ' + AR_MONTHS[dd.getMonth()] + '</div>' +
-        '<div class="dwk">' + AR_DAYS[dd.getDay()] + '</div>' +
+        '<div class="dwk">' + AR_DAYS[dd.getDay()] + srcCell + '</div>' +
       '</div>' +
       '<div>' + inCell + '</div>' +
       '<div>' + outCell + '</div>' +
@@ -1339,6 +1364,18 @@ function renderLog(){
     box.appendChild(row);
   });
   $('logNext').disabled = (periodFor(logOff + 1).start > today());
+  var ft = $('logFoot');
+  if(ft){
+    ft.hidden = keys.length === 0;
+    if(keys.length){
+      var otMoney = (st.otHours > 0 && st.hourly > 0) ? Math.round(st.otHours * st.hourly * st.otMult) : 0;
+      ft.innerHTML = '<div class="lbl">الإجمالي</div>' +
+        '<div>' + fmtNum(st.days) + ' يوم</div>' +
+        '<div>' + fmtNum(st.totalH, 1) + ' س</div>' +
+        '<div>' + (st.otHours > 0 ? '+' + fmtNum(st.otHours, 1) : '—') + '</div>' +
+        '<div class="money">' + (otMoney > 0 ? fmtNum(otMoney) + ' ج.م' : '—') + '</div>';
+    }
+  }
   renderArch();
 }
 function renderPay(){
