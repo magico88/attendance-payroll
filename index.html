@@ -555,7 +555,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.2</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 4.3</div>
   </section>
 </div>
 </div>
@@ -647,7 +647,7 @@ var DEF = {
     winOn: true, windows: [{ from: '08:00', to: '09:00' }, { from: '16:45', to: '22:00' }],
     pay: { monthly: 0, mealPerDay: 0, sitePerDay: 0, tripRate: 0, weekdays: [0,1,2,3,4],
       stdHours: 8, daysPerMonth: 26, otMult: 1.5, hourly: 0, breakMin: 60 } },
-  days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home', owner: null, locPausedAt: 0
+  days: {}, trips: [], pending: null, snoozeUntil: 0, departAsk: null, lastInside: null, fix: null, view: 'home', owner: null, locPausedAt: 0
 };
 function bucketKey(owner){ return owner ? (KEY + '.u.' + owner) : KEY; }
 /* السيرفر بيرجّع الأيام كخريطة (تاريخ -> سجل) والرحلات كخريطة (id -> رحلة)،
@@ -749,6 +749,8 @@ function loadBucket(owner){
       out.owner = s.owner || null;
       out.pending = s.pending || null;
       out.snoozeUntil = s.snoozeUntil || 0;
+      out.departAsk = s.departAsk || null;
+      out.lastInside = s.lastInside || null;
       out.fix = s.fix || null;
       out.locPausedAt = s.locPausedAt || 0;
       out.payReqs = Array.isArray(s.payReqs) ? s.payReqs : [];
@@ -976,9 +978,17 @@ function evaluate(){
   if(!w || dist === null) return;
   var t = today(), d = S.days[t];
 
-  // back inside the work fence: cancel any pending departure question
-  if(dist <= S.settings.radius && S.pending){
-    S.pending = null; S.snoozeUntil = 0; save();
+  /* آخر لحظة كان جوه النطاق: دي أساس ميعاد الانصراف المقترح (ثابت، مش ساعة الجهاز) */
+  if(dist <= S.settings.radius){
+    var li = S.lastInside;
+    if(!li || li.day !== t || (Date.now() - new Date(li.at).getTime()) > 120000){
+      S.lastInside = { day: t, at: new Date().toISOString() };
+      save();
+    }
+    /* رجع للمكان: السؤال يتسلح تاني لخروجة جديدة، ولو كان اتسأل قبل كده النهاردة */
+    if(S.departAsk && S.departAsk.day === t && S.departAsk.state !== 'asked'){
+      S.departAsk = null; save();
+    }
   }
 
   // auto check-in on arrival
@@ -991,11 +1001,14 @@ function evaluate(){
     return;
   }
 
-  // left by more than the departure distance: ask, do not check out on his behalf
+  /* بعد عن مكان الشغل: بنسأل مرة واحدة بس في اليوم، وبنفضل نسأل تاني بس لو رجع وخرج تاني */
   if(d && d.in && !d.out && dist > S.settings.departDist){
-    var now = Date.now();
-    if(!S.pending && now > (S.snoozeUntil || 0)){
-      S.pending = { at: new Date().toISOString(), dist: Math.round(dist) };
+    var ask = S.departAsk, sameDay = !!(ask && ask.day === t);
+    if(!sameDay || ask.state === 'rearm'){
+      S.departAsk = {
+        day: t, state: 'asked', dist: Math.round(dist),
+        at: (S.lastInside && S.lastInside.day === t) ? S.lastInside.at : d.in
+      };
       save();
       notify('هل غادرت العمل؟', 'إنت على بعد ' + fmtNum(Math.round(dist)) + ' متر من مكان الشغل. أكد الانصراف أو سجّل ميعاده.');
       renderSheet(); renderAll();
@@ -1005,8 +1018,8 @@ function evaluate(){
 function checkIn(manual){
   var t = today();
   if(S.days[t] && S.days[t].in){ toast('إنت مسجل حضور النهاردة أصلاً'); return; }
-  S.days[t] = { in: new Date().toISOString(), out: null, inAuto: !manual, outAuto: false, inFix: manual ? null : fixRec() };
-  S.pending = null; S.snoozeUntil = 0; save(); renderAll();
+  S.days[t] = { in: new Date().toISOString(), out: null, inAuto: !manual, outAuto: false, inFix: manual ? null : fixRec(), upd: Date.now() };
+  S.pending = null; S.snoozeUntil = 0; S.departAsk = null; save(); renderAll();
   toast('تم تسجيل الحضور — ' + fmtTime(S.days[t].in));
 }
 function checkOut(manual, timeStr){
@@ -1025,25 +1038,29 @@ function checkOut(manual, timeStr){
   } else if(outMs < inMs){
     toast('ميعاد الانصراف قبل الحضور، راجع الميعاد'); return false;
   }
-  d.out = iso; d.outAuto = !manual;
+  d.out = iso; d.outAuto = !manual; d.upd = Date.now();
   S.pending = null; S.snoozeUntil = 0;
+  S.departAsk = { day: t, state: 'done', at: iso, dist: (S.departAsk && S.departAsk.dist) || 0 };
   if(manual) S.locPausedAt = Date.now();
   save(); try { syncWatch(); } catch(e){} renderAll();
   toast('تم تسجيل الانصراف — ' + fmtTime(iso));
   return true;
 }
 function renderSheet(){
-  var bg = $('sheetBg');
-  if(S.pending && !(S.days[today()] && S.days[today()].out)){
-    setField('sheetOut', hhmmOf(S.pending.at));
-    $('sheetDist').value = fmtNum(Math.round(S.pending.dist || distanceNow() || 0)) + ' متر';
+  var bg = $('sheetBg'), t = today(), d = S.days[t], a = S.departAsk;
+  if(a && a.day === t && a.state === 'asked' && d && d.in && !d.out){
+    setField('sheetOut', hhmmOf(a.at));
+    $('sheetDist').value = fmtNum(Math.round(a.dist || distanceNow() || 0)) + ' متر';
     bg.classList.add('show');
   } else {
     bg.classList.remove('show');
   }
 }
 function snoozeDeparture(){
-  S.pending = null; S.snoozeUntil = Date.now() + 30*60000; save();
+  var t = today();
+  S.pending = null; S.snoozeUntil = 0;
+  S.departAsk = { day: t, state: 'skipped', at: (S.departAsk && S.departAsk.at) || new Date().toISOString(), dist: (S.departAsk && S.departAsk.dist) || 0 };
+  save();
   $('sheetBg').classList.remove('show');
   toast('تمام، لسه محسوب في الشغل');
   renderAll();
@@ -1213,7 +1230,7 @@ function renderHome(){
   if(d && d.in && !d.out){
     st.className = 'hstate';
     st.lastElementChild.textContent = 'في الشغل';
-    sub.textContent = 'مسجل من ' + fmtTime(d.in) + (S.pending ? ' · مستني تأكيد الانصراف' : '');
+    sub.textContent = 'مسجل من ' + fmtTime(d.in) + ((S.departAsk && S.departAsk.day === k && S.departAsk.state === 'asked') ? ' · مستني تأكيد الانصراف' : '');
   } else if(d && d.in && d.out){
     st.className = 'hstate idle';
     st.lastElementChild.textContent = 'خلصت النهاردة';
@@ -1923,8 +1940,14 @@ function applyRemote(data){
     changed = true;
   }
   var rd = data.days || {};
+  /* تعديل لسه ما اترفعش للسيرفر: السحب مايدهسوش أبدًا */
+  var localPending = function(k){
+    var L = S.days[k];
+    return !!(L && JSON.stringify(L) !== SYNCED.days[k]);
+  };
   Object.keys(rd).forEach(function(k){
     var R = rd[k], L = S.days[k];
+    if(localPending(k)) return;
     if(!L || (R.upd || 0) > (L.upd || 0)){
       S.days[k] = R; SYNCED.days[k] = JSON.stringify(R); changed = true;
     }
@@ -2168,6 +2191,8 @@ function saveEditor(){
   if(rec.leave) delete rec.leave;
   S.days[k] = rec;
   if(!rec.out && S.pending && k === today()){ S.pending = null; }
+  try { if(SYNC.signed) flushSync(); } catch(e){}
+  if(S.departAsk && S.departAsk.day === k && rec.out){ S.departAsk = { day: k, state: 'done', at: rec.out, dist: (S.departAsk && S.departAsk.dist) || 0 }; }
   save(); closeEditor(); renderAll(); toast('تم الحفظ');
 }
 function confirmBox(title, txt, yesLabel, onYes){
@@ -2218,7 +2243,7 @@ $('btnSetWork').onclick = setWorkFromHere;
 $('btnSetWork2').onclick = setWorkFromHere;
 $('btnIn').onclick = function(){ checkIn(true); };
 $('btnOut').onclick = function(){ checkOut(true); };
-$('sheetYes').onclick = function(){ if(checkOut(true, $('sheetOut').value) !== false){ $('sheetBg').classList.remove('show'); } };
+$('sheetYes').onclick = function(){ if(checkOut(true, $('sheetOut').value) !== false){ $('sheetBg').classList.remove('show'); renderAll(); } };
 $('sheetNo').onclick = snoozeDeparture;
 $('sheetBg').onclick = function(e){ if(e.target === $('sheetBg')) snoozeDeparture(); };
 $('btnAddDay').onclick = function(){ if(inView() && !isAdmin()) return; openEditor(null); };
@@ -2822,8 +2847,8 @@ document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ syncWatch(); evaluate(); renderAll(); try { if(SYNC.signed) flushSync(); } catch(e){} }
 });
 /* ================= auto update ================= */
-var CURVER = '4.2';
-var BUILD = '20261213T162600';
+var CURVER = '4.3';
+var BUILD = '20261213T172500';
 var updateBarShown = false, reloading = false;
 function showUpdateBar(){
   if(updateBarShown) return;
@@ -2880,7 +2905,7 @@ setTimeout(function(){ checkUpdate(true); }, 5000);
     }
   } catch(e){}
   try { renderAll(); } catch(e){}
-  try { if(S.pending){ renderSheet(); } } catch(e){}
+  try { renderSheet(); } catch(e){}
   try { syncWatch(); } catch(e){}
   try {
     if(S.settings.notify && 'Notification' in window && Notification.permission === 'default'){
