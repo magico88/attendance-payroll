@@ -378,7 +378,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div id="periodMsg" hidden style="font-size:12.5px;font-weight:700;color:#b91c1c;margin-top:8px"></div>
       <div style="font-size:13px;color:#334155;margin-top:10px;line-height:1.7">الفترة الحالية: <b id="periodNow">—</b></div>
-      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">حددها مرة واحدة وبتتكرر لوحدها كل شهر بنفس التواريخ. لو البداية أكبر من النهاية، الفترة بتعدي على شهرين (زي 26 لحد 25). شيت الحضور وشيت المرتب بيمشوا على الفترة دي، وتقدر تنقل للفترة اللي قبلها أو اللي بعدها بسهام الشهر.</div>
+      <div style="font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.6">حددها مرة واحدة وبتتكرر لوحدها كل شهر بنفس التواريخ. الافتراضي من يوم 16 لـ 15. لو البداية أكبر من النهاية، الفترة بتعدي على شهرين (زي 16 لحد 15). شيت الحضور وشيت المرتب بيمشوا على الفترة دي، وتقدر تنقل للفترة اللي قبلها أو اللي بعدها بسهام الشهر.</div>
       <button class="btn ghost sm" id="btnPeriodMonth" data-admin-only style="margin-top:10px">خليها الشهر الميلادي (1 لآخر الشهر)</button>
     </div>
 
@@ -510,7 +510,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.8</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.9</div>
   </section>
 </div>
 </div>
@@ -598,7 +598,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 /* ================= state ================= */
 var KEY = 'hdr.attendance.v1';
 var DEF = {
-  settings: { name: '', upd: 0, placeUpd: 0, work: null, radius: 150, departDist: 1000, notify: true, period: null, cycle: null,
+  settings: { name: '', upd: 0, placeUpd: 0, work: null, radius: 150, departDist: 1000, notify: true, period: null, cycle: { startDay: 16, endDay: 15 }, cycleVer: 2, cycleDefault: true,
     winOn: true, windows: [{ from: '08:00', to: '09:00' }, { from: '16:45', to: '22:00' }],
     pay: { monthly: 0, mealPerDay: 0, sitePerDay: 0, tripRate: 0, weekdays: [0,1,2,3,4],
       stdHours: 8, daysPerMonth: 26, otMult: 1.5, hourly: 0, breakMin: 60 } },
@@ -668,6 +668,12 @@ function normalizeState(st){
     st.settings = JSON.parse(JSON.stringify(DEF.settings));
   }
   st.settings.pay = Object.assign({}, DEF.settings.pay, asPayMap(st.settings.pay));
+  /* شهر العمل بقى 16 → 15 لكل الحسابات: أي نسخة قديمة على التليفون بتتحدث هنا */
+  if(st.settings.cycleVer !== 2){
+    st.settings.cycle = { startDay: 16, endDay: 15 };
+    st.settings.cycleVer = 2;
+    st.settings.cycleDefault = false;
+  }
   if(!Array.isArray(st.settings.pay.weekdays)) st.settings.pay.weekdays = DEF.settings.pay.weekdays.slice();
   if(!Array.isArray(st.settings.windows) || !st.settings.windows.length) st.settings.windows = JSON.parse(JSON.stringify(DEF.settings.windows));
   return st;
@@ -690,6 +696,8 @@ function loadBucket(owner){
         out.settings.cycle = { startDay: parseInt(ps[2], 10) || 1, endDay: parseInt(pe[2], 10) || 1 };
         out.settings.period = null;
       }
+      /* النسخة القديمة على التليفون مالهاش cycleVer، فبتتحول لـ 16 → 15 تحت */
+      out.settings.cycleVer = (s.settings && s.settings.cycleVer) || 0;
       out.days = asDayMap(s.days);
       out.trips = asTripList(s.trips);
       out.owner = s.owner || null;
@@ -1617,6 +1625,24 @@ if($('btnPayReqCancel')) $('btnPayReqCancel').onclick = function(){
   });
 };
 
+/* المدير بيمشي على كل الحسابات مرة واحدة ويحط شهر العمل 16 → 15 في إعداداتها */
+var cycleMigrating = false;
+function migrateCycles(){
+  if(cycleMigrating || !isAdmin() || !SYNC.signed) return;
+  if(!window.FB || !window.FB.ready || typeof window.FB.fixCycle !== 'function') return;
+  cycleMigrating = true;
+  window.FB.listUsers().then(function(list){
+    var all = (list || []).map(function(u){ return u.uid; });
+    return Promise.all(all.map(function(uid){
+      return window.FB.fixCycle(uid).then(function(done){ return done ? 1 : 0; }).catch(function(){ return 0; });
+    }));
+  }).then(function(res){
+    var n = (res || []).reduce(function(a, b){ return a + b; }, 0);
+    cycleMigrating = false;
+    if(n) toast('شهر العمل اتظبط 16 → 15 على ' + n + ' حساب');
+  }).catch(function(){ cycleMigrating = false; });
+}
+
 /* ================= account & sync (local-first) ================= */
 var SYNC = { signed: false, uid: null, email: '', state: 'off', err: '', lastAt: 0 };
 var SYNCED = { profile: '', settings: '', place: '', days: {}, trips: {} };
@@ -1632,7 +1658,7 @@ function profileOf(){
 }
 function settingsOf(){
   var s = S.settings;
-  return { pay: s.pay || {}, cycle: s.cycle || null, notify: !!s.notify, upd: s.upd || 0 };
+  return { pay: s.pay || {}, cycle: s.cycle || null, cycleVer: 2, notify: !!s.notify, upd: s.upd || 0 };
 }
 function placeOf(){
   var s = S.settings;
@@ -1730,7 +1756,8 @@ function applyRemote(data){
   if(rs && typeof rs === 'object' && (rs.upd || 0) >= (S.settings.upd || 0)){
     var s = S.settings;
     if(rs.pay) s.pay = Object.assign({}, s.pay, asPayMap(rs.pay));
-    if(rs.cycle !== undefined) s.cycle = rs.cycle;
+    /* بنقبل شهر العمل من السيرفر لو النسخة الجديدة (2)، وإلا بيفضل 16 → 15 */
+    if(rs.cycle !== undefined && rs.cycleVer === 2){ s.cycle = rs.cycle; s.cycleVer = 2; s.cycleDefault = false; }
     if(rs.notify !== undefined) s.notify = !!rs.notify;
     SYNCED.settings = JSON.stringify(settingsOf());
     changed = true;
@@ -1839,6 +1866,7 @@ window.hdrAuth = function(user){
     Promise.all([window.FB.loadAll(), window.FB.getRole()]).then(function(res){
       var data = res[0], r = res[1] || {};
       setRole(r.isAdmin ? 'admin' : 'employee', r.adminUid || '');
+      try { migrateCycles(); } catch(e){}
       if(data && data.errors && data.errors.length){ SYNC.err = data.errors.join(' · '); syncState('err'); }
       applyRemote(data);
       flushSync();
@@ -2088,6 +2116,8 @@ function applyCycle(){
     return;
   }
   S.settings.cycle = { startDay: a, endDay: b };
+  S.settings.cycleVer = 2;
+  S.settings.cycleDefault = false;
   S.settings.period = null;
   S.settings.upd = Date.now();
   logOff = 0; payOff = 0;
@@ -2102,6 +2132,8 @@ function applyCycle(){
 $('btnPeriodMonth').onclick = function(){
   if(!needAdmin()) return;
   S.settings.cycle = { startDay: 1, endDay: 1 };
+  S.settings.cycleVer = 2;
+  S.settings.cycleDefault = false;
   S.settings.period = null; S.settings.upd = Date.now();
   periodMsg(''); logOff = 0; payOff = 0;
   save(); renderAll(); toast('شهر العمل بقى الشهر الميلادي (1 لآخر الشهر)');
@@ -2731,6 +2763,15 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
           await fs.setDoc(setRef(u), patch, { merge: true });
         }
         await fs.updateDoc(reqRef, { status: status, decidedAt: Date.now(), decidedBy: uid, note: note || '' });
+      },
+      /* المدير: يظبط شهر العمل 16 → 15 على حساب موظف. بيرجع true لو الحساب ده اتغير */
+      async fixCycle(u) {
+        if (!db || !uid || !who(u)) return false;
+        const snap = await fs.getDoc(setRef(u));
+        const cur = snap.exists() ? (snap.data() || {}) : null;
+        if (cur && cur.cycleVer === 2) return false;
+        await fs.setDoc(setRef(u), { cycle: { startDay: 16, endDay: 15 }, cycleVer: 2, upd: Date.now() }, { merge: true });
+        return true;
       },
       putProfile: (p, u) => fs.setDoc(userRef(u), p, { merge: true }),
       putSettings: (s2, u) => fs.setDoc(setRef(u), s2),
