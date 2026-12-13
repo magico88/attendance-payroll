@@ -320,7 +320,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
         <div><label class="f">نطاق الحضور (متر)</label><input class="f" id="setRadius" type="number" inputmode="numeric" min="50" max="3000" step="10"></div>
         <div><label class="f">مسافة الإشعار (متر)</label><input class="f" id="setDepart" type="number" inputmode="numeric" min="200" max="10000" step="100"></div>
       </div>
-      <button class="btn ghost sm" id="btnSetWork2" data-admin-only style="margin-top:10px">أعد تحديد المكان من موقعي</button>
+      <button class="btn ghost sm" id="btnSetWork2" style="margin-top:10px">أعد تحديد المكان من موقعي</button>
     </div>
 
     <div class="card">
@@ -470,7 +470,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
 /* ================= state ================= */
 var KEY = 'hdr.attendance.v1';
 var DEF = {
-  settings: { name: '', upd: 0, work: null, radius: 150, departDist: 1000, notify: true, period: null, cycle: null,
+  settings: { name: '', upd: 0, placeUpd: 0, work: null, radius: 150, departDist: 1000, notify: true, period: null, cycle: null,
     pay: { monthly: 0, mealPerDay: 0, sitePerDay: 0, tripRate: 0, weekdays: [0,1,2,3,4] } },
   days: {}, trips: [], pending: null, snoozeUntil: 0, fix: null, view: 'home', owner: null
 };
@@ -982,7 +982,7 @@ function renderSettings(){
 
 /* ================= account & sync (local-first) ================= */
 var SYNC = { signed: false, uid: null, email: '', state: 'off', err: '', lastAt: 0 };
-var SYNCED = { profile: '', settings: '', days: {}, trips: {} };
+var SYNCED = { profile: '', settings: '', place: '', days: {}, trips: {} };
 var syncTimer = null;
 
 function rawSet(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
@@ -995,8 +995,11 @@ function profileOf(){
 }
 function settingsOf(){
   var s = S.settings;
-  return { pay: s.pay || {}, work: s.work || null, radius: s.radius || 150, departDist: s.departDist || 1000,
-    cycle: s.cycle || null, notify: !!s.notify, upd: s.upd || 0 };
+  return { pay: s.pay || {}, cycle: s.cycle || null, notify: !!s.notify, upd: s.upd || 0 };
+}
+function placeOf(){
+  var s = S.settings;
+  return { work: s.work || null, radius: s.radius || 150, departDist: s.departDist || 1000, upd: s.placeUpd || 0 };
 }
 var ROLE = { name: 'guest', uid: null };
 var VIEW = { uid: null, name: '' };
@@ -1026,6 +1029,12 @@ function flushSync(){
       SYNCED.settings = sj;
       jobs.push(window.FB.putSettings(st, target));
     }
+  }
+  var pl = placeOf(), plj = JSON.stringify(pl);
+  if(plj !== SYNCED.place){
+    pl.upd = Date.now(); S.settings.placeUpd = pl.upd; dirty = true;
+    SYNCED.place = JSON.stringify(pl);
+    jobs.push(window.FB.putPlace(pl, target));
   }
   var seen = {};
   Object.keys(S.days || {}).forEach(function(k){
@@ -1076,15 +1085,22 @@ function applyRemote(data){
     }
   }
   var rs = data.settings;
-  if(rs && typeof rs === 'object' && !isEmployeeRole()){
+  if(rs && typeof rs === 'object'){
     var s = S.settings;
     if(rs.pay) s.pay = Object.assign({}, s.pay, rs.pay);
-    if(rs.work !== undefined) s.work = rs.work;
-    if(rs.radius) s.radius = rs.radius;
-    if(rs.departDist) s.departDist = rs.departDist;
     if(rs.cycle !== undefined) s.cycle = rs.cycle;
     if(rs.notify !== undefined) s.notify = !!rs.notify;
     SYNCED.settings = JSON.stringify(settingsOf());
+    changed = true;
+  }
+  var rpl = data.place;
+  if(rpl && typeof rpl === 'object'){
+    var sp = S.settings;
+    if(rpl.work !== undefined) sp.work = rpl.work;
+    if(rpl.radius) sp.radius = rpl.radius;
+    if(rpl.departDist) sp.departDist = rpl.departDist;
+    sp.placeUpd = rpl.upd || 0;
+    SYNCED.place = JSON.stringify(placeOf());
     changed = true;
   }
   var rd = data.days || {};
@@ -1261,7 +1277,6 @@ function getPos(cb){
   navigator.geolocation.getCurrentPosition(ok, err, { enableHighAccuracy: true, maximumAge: 30000, timeout: 15000 });
 }
 function setWorkFromHere(){
-  if(!needAdmin()) return;
   toast('بندور على موقعك…');
   getPos(function(err, pos){
     if(err || !pos){
@@ -1274,6 +1289,7 @@ function setWorkFromHere(){
     S.settings.work = { lat: pos.lat, lon: pos.lon, label: label, setAt: new Date().toISOString() };
     S.settings.radius = radius;
     S.fix = { lat: pos.lat, lon: pos.lon, acc: pos.acc, ts: Date.now() };
+    S.settings.placeUpd = Date.now();
     save(); renderAll();
     toast('تم حفظ مكان الشغل');
     evaluate();
@@ -1355,8 +1371,8 @@ $('btnSavePay').onclick = function(){
   p.tripRate = parseFloat($('setTripRate').value) || 0;
   save(); renderSettings(); renderPay(); toast('تم حفظ إعدادات المرتب');
 };
-$('setRadius').onchange = function(){ if(!needAdmin()) return; S.settings.radius = Math.max(50, Math.min(3000, parseInt(this.value, 10) || 150)); save(); renderAll(); };
-$('setDepart').onchange = function(){ if(!needAdmin()) return; S.settings.departDist = Math.max(200, Math.min(10000, parseInt(this.value, 10) || 1000)); save(); renderAll(); };
+$('setRadius').onchange = function(){ S.settings.radius = Math.max(50, Math.min(3000, parseInt(this.value, 10) || 150)); S.settings.placeUpd = Date.now(); save(); renderAll(); };
+$('setDepart').onchange = function(){ S.settings.departDist = Math.max(200, Math.min(10000, parseInt(this.value, 10) || 1000)); S.settings.placeUpd = Date.now(); save(); renderAll(); };
 $('swNotify').onclick = async function(){
   if(!needAdmin()) return;
   S.settings.notify = !S.settings.notify;
@@ -1402,7 +1418,7 @@ function applyRole(){
   var chip = $('roleChip');
   if(chip) chip.textContent = ROLE.name === 'admin' ? 'مدير · ' : (emp ? 'موظف · ' : '');
   var note = $('empNote'); if(note) note.hidden = !emp;
-  ['setRadius','setDepart','setStartDay','setEndDay','setMonthly','setMeal','setSite','setTripRate','accName'].forEach(function(id){
+  ['setStartDay','setEndDay','setMonthly','setMeal','setSite','setTripRate','accName'].forEach(function(id){
     var n = $(id); if(n) n.readOnly = emp;
   });
   var vb = $('viewBanner');
@@ -1462,7 +1478,7 @@ function enterView(uid, name){
     if(d.profile && d.profile.name) st.name = d.profile.name;
     if(d.profile && d.profile.upd) st.upd = d.profile.upd;
     S.settings = st;
-    SYNCED = { profile: JSON.stringify(profileOf()), settings: JSON.stringify(settingsOf()), days: {}, trips: {} };
+    SYNCED = { profile: JSON.stringify(profileOf()), settings: JSON.stringify(settingsOf()), place: JSON.stringify(placeOf()), days: {}, trips: {} };
     Object.keys(S.days).forEach(function(k){ SYNCED.days[k] = JSON.stringify(S.days[k]); });
     (S.trips || []).forEach(function(t){ SYNCED.trips[t.id] = JSON.stringify(t); });
     logOff = 0; payOff = 0;
@@ -1473,7 +1489,7 @@ function exitView(){
   if(!inView()) return;
   if(SELF){ S.days = SELF.days; S.trips = SELF.trips; S.settings = SELF.settings; }
   SELF = null; VIEW.uid = null; VIEW.name = '';
-  SYNCED = { profile: '', settings: '', days: {}, trips: {} };
+  SYNCED = { profile: '', settings: '', place: '', days: {}, trips: {} };
   logOff = 0; payOff = 0;
   applyRole(); renderAll(); try { flushSync(); } catch(e){}
   toast('رجعت لحسابك');
@@ -1547,6 +1563,7 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
     const who = (u) => u || uid;
     const userRef = (u) => fs.doc(db, 'users', who(u));
     const setRef = (u) => fs.doc(db, 'users', who(u), 'settings', 'main');
+    const placeRef = (u) => fs.doc(db, 'users', who(u), 'settings', 'place');
     const dayRef = (k, u) => fs.doc(db, 'users', who(u), 'days', k);
     const tripRef = (id, u) => fs.doc(db, 'users', who(u), 'trips', id);
     async function readUser(u) {
@@ -1558,9 +1575,12 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
       const tSnap = await fs.getDocs(fs.collection(db, 'users', who(u), 'trips'));
       const days = {}; dSnap.forEach(d => { days[d.id] = d.data(); });
       const trips = {}; tSnap.forEach(d => { trips[d.id] = d.data(); });
+      let plSnap = null;
+      try { plSnap = await fs.getDoc(placeRef(u)); } catch (e) { plSnap = null; }
       return {
         profile: pSnap.exists() ? pSnap.data() : null,
         settings: sSnap && sSnap.exists() ? sSnap.data() : null,
+        place: plSnap && plSnap.exists() ? plSnap.data() : null,
         days: days, trips: trips
       };
     }
@@ -1603,6 +1623,7 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
       },
       putProfile: (p, u) => fs.setDoc(userRef(u), p, { merge: true }),
       putSettings: (s2, u) => fs.setDoc(setRef(u), s2),
+      putPlace: (p, u) => fs.setDoc(placeRef(u), p),
       putDay: (k, rec, u) => fs.setDoc(dayRef(k, u), rec),
       delDay: (k, u) => fs.deleteDoc(dayRef(k, u)),
       putTrip: (id, rec, u) => fs.setDoc(tripRef(id, u), rec),
