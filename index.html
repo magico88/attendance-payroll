@@ -508,7 +508,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.2</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.3</div>
   </section>
 </div>
 </div>
@@ -1357,8 +1357,8 @@ function renderSettings(){
   setField('setHourly', shownPay('hourly', p.hourly));
   renderOtSeg(); renderHourlyBox(); renderPayReq(); renderPayReqAdmin();
   var c = cycleOf(), bp = basePeriod();
-  setField('setStartDay', c.startDay);
-  setField('setEndDay', c.endDay);
+  setField('setStartDay', shownPay('startDay', c.startDay));
+  setField('setEndDay', shownPay('endDay', c.endDay));
   $('periodHint').textContent = daysBetween(bp.start, bp.end).length + ' يوم';
   if($('periodNow')) $('periodNow').textContent = periodLabel(bp);
   renderWeekDays();
@@ -1382,23 +1382,29 @@ var PAY_META = [
   ['stdHours', 'ساعات العمل في اليوم'],
   ['breakMin', 'الراحة بالدقايق'],
   ['daysPerMonth', 'أيام العمل في الشهر'],
-  ['hourly', 'سعر الساعة']
+  ['hourly', 'سعر الساعة'],
+  ['startDay', 'بداية شهر العمل (يوم)'],
+  ['endDay', 'نهاية شهر العمل (يوم)']
 ];
+function payStoredOf(k){
+  if(k === 'startDay' || k === 'endDay') return cycleOf()[k] || 1;
+  return S.settings.pay[k] || 0;
+}
 function payLabel(k){ for(var i=0;i<PAY_META.length;i++){ if(PAY_META[i][0] === k) return PAY_META[i][1]; } return k; }
 function shownPay(k, stored){
   if(!isAdmin() && PAYEDIT[k] !== undefined) return PAYEDIT[k];
   return stored;
 }
 function clearPayEdit(){ PAYEDIT = {}; }
-var PAY_INPUT_IDS = ['setMonthly','setMeal','setSite','setTripRate','setStdHours','setBreakMin','setDaysMonth','setHourly'];
+var PAY_INPUT_IDS = ['setMonthly','setMeal','setSite','setTripRate','setStdHours','setBreakMin','setDaysMonth','setHourly','setStartDay','setEndDay'];
 function resetPayInputs(){
-  var map = { setMonthly:'monthly', setMeal:'mealPerDay', setSite:'sitePerDay', setTripRate:'tripRate', setStdHours:'stdHours', setBreakMin:'breakMin', setDaysMonth:'daysPerMonth', setHourly:'hourly' };
+  var map = { setMonthly:'monthly', setMeal:'mealPerDay', setSite:'sitePerDay', setTripRate:'tripRate', setStdHours:'stdHours', setBreakMin:'breakMin', setDaysMonth:'daysPerMonth', setHourly:'hourly', setStartDay:'startDay', setEndDay:'endDay' };
   PAY_INPUT_IDS.forEach(function(id){
     var el = $(id);
     if(!el) return;
     delete EDITED[id];
     if(TYPING.el === el) TYPING.el = null;
-    var v = S.settings.pay[map[id]];
+    var k = map[id], v = (k === 'startDay' || k === 'endDay') ? (cycleOf()[k] || 1) : S.settings.pay[k];
     el.value = (v === 0 || v) ? v : '';
   });
 }
@@ -1411,13 +1417,17 @@ function reqWhen(at){
     return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) + ' · ' + fmtTime(d.toISOString());
   } catch(e){ return ''; }
 }
+function reqVal(k, v){
+  var n = Number(v) || 0;
+  return (k === 'startDay' || k === 'endDay') ? String(Math.round(n)) : fmtNum(n, 2);
+}
 function reqChangesHtml(changes){
   var out = '';
   Object.keys(changes || {}).forEach(function(k){
     var c = changes[k] || {};
     out += '<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:5px 0;border-bottom:1px solid #f1f5f9">'
       + '<span style="color:#475569">' + payLabel(k) + '</span>'
-      + '<span style="font-weight:800;direction:ltr">' + fmtNum(c.from || 0, 2) + ' ← ' + fmtNum(c.to || 0, 2) + '</span></div>';
+      + '<span style="font-weight:800;direction:ltr">' + reqVal(k, c.from) + ' ← ' + reqVal(k, c.to) + '</span></div>';
   });
   return out || '<div style="font-size:13px;color:var(--muted)">مفيش تفاصيل.</div>';
 }
@@ -1475,7 +1485,7 @@ function submitPayReq(){
   if(!window.FB || !window.FB.ready){ toast('محتاج نت عشان تبعت الطلب'); return; }
   var changes = {};
   Object.keys(PAYEDIT).forEach(function(k){
-    var from = S.settings.pay[k] || 0;
+    var from = payStoredOf(k);
     if(PAYEDIT[k] !== from) changes[k] = { from: from, to: PAYEDIT[k] };
   });
   if(!Object.keys(changes).length){ toast('مفيش تغيير جديد تبعته'); return; }
@@ -2013,10 +2023,15 @@ function periodMsg(txt){
   m.hidden = !txt;
 }
 function applyCycle(){
-  if(!needAdmin()) return;
   var a = parseInt($('setStartDay').value, 10), b = parseInt($('setEndDay').value, 10);
   if(!(a >= 1 && a <= 31) || !(b >= 1 && b <= 31)){ periodMsg('اكتب يوم من 1 لـ 31'); return; }
   periodMsg('');
+  if(!isAdmin()){
+    /* الموظف بيجهز الطلب بس؛ التواريخ المعتمدة هي اللي شغالة لحد الموافقة */
+    PAYEDIT.startDay = a; PAYEDIT.endDay = b;
+    try { renderPayReq(); } catch(e){}
+    return;
+  }
   S.settings.cycle = { startDay: a, endDay: b };
   S.settings.period = null;
   S.settings.upd = Date.now();
@@ -2209,14 +2224,8 @@ function applyRole(){
   if(chip) chip.textContent = ROLE.name === 'admin' ? 'مدير · ' : (emp ? 'موظف · ' : '');
   var note = $('empNote'); if(note) note.hidden = !emp;
   var admin = isAdmin();
-  ['setStartDay','setEndDay'].forEach(function(id){
-    var n = $(id);
-    if(!n) return;
-    n.readOnly = !admin;
-    n.disabled = !admin;
-  });
-  /* المرتب: المدير بيعدل ويحفظ مباشرة، والموظف بيعدل ويبعت طلب للموافقة */
-  ['setMonthly','setMeal','setSite','setTripRate','setStdHours','setBreakMin','setDaysMonth','setHourly'].forEach(function(id){
+  /* المرتب وشهر العمل: المدير بيعدل ويحفظ مباشرة، والموظف بيعدل ويبعت طلب للموافقة */
+  ['setMonthly','setMeal','setSite','setTripRate','setStdHours','setBreakMin','setDaysMonth','setHourly','setStartDay','setEndDay'].forEach(function(id){
     var n = $(id);
     if(!n) return;
     n.readOnly = false;
@@ -2648,8 +2657,16 @@ const FBBASE = 'https://www.gstatic.com/firebasejs/' + FBV + '/';
           const ss = await fs.getDoc(setRef(u));
           const cur = ss.exists() ? (ss.data() || {}) : {};
           const pay = Object.assign({}, cur.pay || {});
-          Object.keys(rec.changes || {}).forEach(k => { pay[k] = (rec.changes[k] || {}).to; });
-          await fs.setDoc(setRef(u), { pay: pay, upd: Date.now() }, { merge: true });
+          const cyc = Object.assign({}, cur.cycle || {});
+          let cycChanged = false;
+          Object.keys(rec.changes || {}).forEach(k => {
+            const to = (rec.changes[k] || {}).to;
+            if (k === 'startDay' || k === 'endDay') { cyc[k] = to; cycChanged = true; }
+            else { pay[k] = to; }
+          });
+          const patch = { pay: pay, upd: Date.now() };
+          if (cycChanged) patch.cycle = cyc;
+          await fs.setDoc(setRef(u), patch, { merge: true });
         }
         await fs.updateDoc(reqRef, { status: status, decidedAt: Date.now(), decidedBy: uid, note: note || '' });
       },
