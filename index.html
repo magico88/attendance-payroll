@@ -508,7 +508,7 @@ h2.sec{font-size:13px;font-weight:800;color:var(--muted);margin:18px 4px 8px;let
       </div>
       <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.6">البيانات محفوظة على تليفونك، ولو مسجل دخول بتتحفظ في حسابك كمان وبتزامن لوحدها.</div>
     </div>
-    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.3</div>
+    <div style="text-align:center;font-size:11.5px;color:#94a3b8;padding:6px 0 14px">Attendance &amp; Payroll · الإصدار 2.4</div>
   </section>
 </div>
 </div>
@@ -1895,6 +1895,8 @@ function openEditor(key){
   $('editIn').value = d.in ? hhmmOf(d.in) : '';
   $('editOut').value = d.out ? hhmmOf(d.out) : '';
   setEditKind(d.leave ? 'leave' : 'work');
+  /* مسح اليوم للمدير بس (الموظف بيعدل أيامه، مابيمسحهاش) */
+  if($('editDel')) $('editDel').style.display = isAdmin() ? '' : 'none';
   var es = $('editSrc');
   if(es && !d.leave){
     if(key && (d.in || d.out)){
